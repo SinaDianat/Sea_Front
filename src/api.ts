@@ -806,6 +806,11 @@ export const adminApi = {
     return unwrapPaginated(res);
   },
 
+  async getTicketById(id: number): Promise<SupportTicket> {
+    const res = await client.get<ApiResponse<SupportTicket>>(`/admin/tickets/${id}`);
+    return unwrap(res);
+  },
+
   async addTicketMessage(ticketId: number, message: string): Promise<void> {
     await client.post(`/admin/tickets/${ticketId}/messages`, { message });
   },

@@ -618,20 +618,36 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
                     </form>
                   ) : (
                     <div className="flex flex-col gap-4">
-                      {tickets.map((tkt) => (
-                        <div key={tkt.id} onClick={() => setSelectedTicket(tkt)} className="rounded-xl border border-slate-100 p-4 hover:border-orange-200 hover:bg-orange-50/5 cursor-pointer flex items-center justify-between transition-all">
+                      {tickets.length === 0 ? (
+                        <div className="py-12 text-center">
+                          <MessageSquare className="h-12 w-12 text-slate-200 mx-auto mb-3" />
+                          <span className="text-xs font-bold text-slate-500">هیچ تیکتی ثبت نشده است.</span>
+                        </div>
+                      ) : tickets.map((tkt) => (
+                        <div key={tkt.id} onClick={async () => {
+                          setSelectedTicket(tkt);
+                          try {
+                            const fresh = await ticketApi.getById(tkt.id);
+                            setSelectedTicket(fresh);
+                          } catch {
+                          }
+                        }} className="rounded-xl border border-slate-100 p-4 hover:border-orange-200 hover:bg-orange-50/5 cursor-pointer flex items-center justify-between transition-all">
                           <div className="flex items-center gap-3">
                             <div className="h-9 w-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
                               <MessageSquare className="h-5 w-5" />
                             </div>
                             <div>
                               <span className="text-xs font-bold text-slate-800 block">{tkt.subject}</span>
-                              <span className="text-[10px] text-slate-400 font-semibold block mt-1">{tkt.priority_label}</span>
+                              <span className="text-[10px] text-slate-400 font-semibold block mt-1">{tkt.priority_label || tkt.priority}</span>
                             </div>
                           </div>
-                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${tkt.status === 'answered' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
-                            }`}>
-                            {tkt.status_label}
+                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${
+                            tkt.status === 'answered' ? 'bg-blue-50 text-blue-600 border-blue-200' :
+                            tkt.status === 'waiting_for_user' ? 'bg-amber-50 text-amber-600 border-amber-200' :
+                            tkt.status === 'closed' ? 'bg-slate-50 text-slate-500 border-slate-200' :
+                            'bg-orange-50 text-orange-600 border-orange-200'
+                          }`}>
+                            {tkt.status_label || tkt.status}
                           </span>
                         </div>
                       ))}
@@ -646,8 +662,18 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
                   </button>
 
                   <div className="border-b border-slate-100 pb-3 mt-2">
-                    <h3 className="text-xs font-black text-slate-800">{selectedTicket.subject}</h3>
-                    <p className="text-[10px] text-slate-400 mt-1">{selectedTicket.priority_label}</p>
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-xs font-black text-slate-800">{selectedTicket.subject}</h3>
+                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${
+                        selectedTicket.status === 'answered' ? 'bg-blue-50 text-blue-600 border-blue-200' :
+                        selectedTicket.status === 'waiting_for_user' ? 'bg-amber-50 text-amber-600 border-amber-200' :
+                        selectedTicket.status === 'closed' ? 'bg-slate-50 text-slate-500 border-slate-200' :
+                        'bg-orange-50 text-orange-600 border-orange-200'
+                      }`}>
+                        {selectedTicket.status_label || selectedTicket.status}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-1">{selectedTicket.priority_label || selectedTicket.priority}</p>
                   </div>
 
                   <div className="flex flex-col gap-5 max-h-[400px] overflow-y-auto p-4 bg-slate-50 rounded-2xl border border-slate-100">

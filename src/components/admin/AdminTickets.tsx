@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, Search, Send, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Eye, Search, Send, ChevronLeft, ChevronRight, User } from 'lucide-react';
 import { adminApi, getApiErrorMessage } from '../../api';
 import type { SupportTicket } from '../../types';
 import Modal from './Modal';
@@ -35,11 +35,16 @@ export default function AdminTickets({ tickets, onRefresh, onError }: AdminTicke
   const safePage = Math.min(page, totalPages);
   const pagedItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const openDetail = (t: SupportTicket) => {
+  const openDetail = async (t: SupportTicket) => {
     setSelectedTicket(t);
     setStatusInputs(prev => ({ ...prev, [t.id]: t.status }));
     setDetailOpen(true);
     setReplyText('');
+    try {
+      const fresh = await adminApi.getTicketById(t.id);
+      setSelectedTicket(fresh);
+    } catch {
+    }
   };
 
   const handleReply = async (ticketId: number) => {
@@ -49,10 +54,8 @@ export default function AdminTickets({ tickets, onRefresh, onError }: AdminTicke
       await adminApi.addTicketMessage(ticketId, replyText);
       setReplyText('');
       await onRefresh();
-      // Refresh selected ticket data
-      const fresh = await adminApi.getTickets();
-      const updated = fresh.data.find((t: SupportTicket) => t.id === ticketId);
-      if (updated) setSelectedTicket(updated);
+      const fresh = await adminApi.getTicketById(ticketId);
+      setSelectedTicket(fresh);
     } catch (e) {
       onError(getApiErrorMessage(e, 'خطا در ارسال پاسخ'));
     } finally {
@@ -117,7 +120,15 @@ export default function AdminTickets({ tickets, onRefresh, onError }: AdminTicke
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
                   <div className="text-xs font-black text-slate-800">{tkt.subject}</div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">{tkt.priority_label}</div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-[10px] text-slate-400 font-semibold">{tkt.priority_label}</span>
+                    {tkt.user && (
+                      <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
+                        <User className="h-3 w-3" />
+                        {tkt.user.first_name} {tkt.user.last_name} • {tkt.user.mobile}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {statusBadge(tkt.status, tkt.status_label)}
@@ -171,6 +182,14 @@ export default function AdminTickets({ tickets, onRefresh, onError }: AdminTicke
                 <div>
                   <div className="text-sm font-black text-slate-900">{selectedTicket.subject}</div>
                   <div className="mt-1 text-[11px] text-slate-500">{selectedTicket.description}</div>
+                  {selectedTicket.user && (
+                    <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-500 font-medium">
+                      <User className="h-3 w-3" />
+                      <span>{selectedTicket.user.first_name} {selectedTicket.user.last_name}</span>
+                      <span className="text-slate-300">|</span>
+                      <span>{selectedTicket.user.mobile}</span>
+                    </div>
+                  )}
                 </div>
                 {statusBadge(selectedTicket.status, selectedTicket.status_label)}
               </div>
