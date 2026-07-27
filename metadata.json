@@ -1,0 +1,6 @@
+{
+  "name": "فروشگاه و تعمیرات آنلاین (Persian E-Commerce & Repair Services)",
+  "description": "پلتفرم مدرن فروشگاهی و خدمات تخصصی تعمیر لوازم خانگی و دیجیتال به زبان فارسی با طراحی لوکس",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
