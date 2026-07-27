@@ -158,12 +158,13 @@ export function resolveImageUrl(raw: string | null | undefined): string {
   }
   if (value.startsWith('data:')) return value;
   
-  // Relative path - prepend API base URL
+  // Relative path - prepend API base URL + /storage for Laravel public disk files
   const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
   if (!base) return FALLBACK;
   
   const normalizedPath = value.startsWith('/') ? value : `/${value}`;
-  return `${base}${normalizedPath}`;
+  const storagePath = normalizedPath.startsWith('/storage') ? normalizedPath : `/storage${normalizedPath}`;
+  return `${base}${storagePath}`;
 }
 
 /**

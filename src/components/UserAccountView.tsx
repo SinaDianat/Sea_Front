@@ -64,6 +64,7 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
 
   const [selectedRepair, setSelectedRepair] = useState<RepairRequest | null>(null);
   const [showRepairModal, setShowRepairModal] = useState(false);
+  const [repairDetailLoading, setRepairDetailLoading] = useState(false);
 
   const [loading, setLoading] = useState(true);
 
@@ -546,7 +547,18 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
                         </div>
 
                         <button
-                          onClick={() => { setSelectedRepair(req); setShowRepairModal(true); }}
+                          onClick={async () => {
+                            setSelectedRepair(req);
+                            setShowRepairModal(true);
+                            setRepairDetailLoading(true);
+                            try {
+                              const fresh = await repairApi.getById(req.id);
+                              setSelectedRepair(fresh);
+                            } catch {
+                            } finally {
+                              setRepairDetailLoading(false);
+                            }
+                          }}
                           className="self-start rounded-xl border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-600 hover:border-orange-300 hover:text-orange-700 flex items-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <Eye className="h-3.5 w-3.5" /> مشاهده جزئیات
@@ -756,6 +768,12 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
               </button>
             </div>
             <div className="px-6 py-6 space-y-5">
+              {repairDetailLoading && (
+                <div className="flex items-center justify-center py-4">
+                  <div className="h-5 w-5 rounded-full border-2 border-orange-500 border-t-transparent animate-spin" />
+                  <span className="mr-2 text-[10px] font-bold text-slate-500">بروزرسانی اطلاعات...</span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 {(() => {
                   const s = REPAIR_STATUS_STYLES[selectedRepair.status] || REPAIR_STATUS_STYLES.submitted;

@@ -82,6 +82,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
   const [loading, setLoading] = useState(true);
   const [selectedRepair, setSelectedRepair] = useState<RepairRequest | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [repairListPage, setRepairListPage] = useState(1);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -251,7 +252,6 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
       await repairApi.confirm(repairId);
       await loadRepairs(repairListPage);
       setShowDetailsModal(false);
-      setShowSuccess(true);
     } catch (e) {
       setErrorMsg(getApiErrorMessage(e, 'خطا در تایید درخواست تعمیر.'));
     }
@@ -326,6 +326,12 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
           </div>
 
           <div className="px-6 py-6 space-y-5">
+            {detailLoading && (
+              <div className="flex items-center justify-center py-4">
+                <div className="h-5 w-5 rounded-full border-2 border-orange-500 border-t-transparent animate-spin" />
+                <span className="mr-2 text-[10px] font-bold text-slate-500">بروزرسانی اطلاعات...</span>
+              </div>
+            )}
             <div className="flex items-center justify-between">
               {getStatusBadge(selectedRepair.status, selectedRepair.status_label)}
               <span className="text-[10px] text-slate-400 font-bold">{formatDate(selectedRepair.created_at)}</span>
@@ -768,7 +774,18 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                         <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{req.description}</div>
                       </div>
                       <button
-                        onClick={() => { setSelectedRepair(req); setShowDetailsModal(true); }}
+                        onClick={async () => {
+                          setSelectedRepair(req);
+                          setShowDetailsModal(true);
+                          setDetailLoading(true);
+                          try {
+                            const fresh = await repairApi.getById(req.id);
+                            setSelectedRepair(fresh);
+                          } catch {
+                          } finally {
+                            setDetailLoading(false);
+                          }
+                        }}
                         className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-700 hover:border-orange-300 hover:text-orange-700 flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                       >
                         <Eye className="h-3.5 w-3.5" /> جزئیات
