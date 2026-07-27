@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { repairApi, setPendingAuthState, resolveImageUrl, getApiErrorMessage } from '../api';
 import type { RepairRequest, RepairStatus } from '../types';
+import { DELIVERY_METHOD_LABELS } from '../types';
 
 interface RepairsViewProps {
   onNavigate: (view: string, id?: number | string) => void;
@@ -201,8 +202,8 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
       setErrorMsg('شرح خرابی باید حداقل ۱۰ کاراکتر باشد.');
       return;
     }
-    if (deliveryMethod === 'PICKUP' && !deliveryAddress.trim()) {
-      setErrorMsg('لطفا آدرس برای دریافت دستگاه را وارد کنید.');
+    if (!deliveryAddress.trim()) {
+      setErrorMsg('لطفا آدرس خود را وارد کنید.');
       return;
     }
 
@@ -374,7 +375,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                   <MapPin className="h-3 w-3" /> نحوه تحویل
                 </span>
                 <p className="mt-1 text-xs font-bold text-slate-800">
-                  {selectedRepair.delivery_method === 'IN_PERSON' ? 'تعمیر در محل' : 'دریافت با پیک'}
+                  {DELIVERY_METHOD_LABELS[selectedRepair.delivery_method]?.label || selectedRepair.delivery_method}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-100 p-3.5">
@@ -461,13 +462,9 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100">
               <CheckCircle2 className="h-8 w-8 text-emerald-600" />
             </div>
-            <h3 className="text-base font-black text-slate-900">درخواست تعمیر با موفقیت ثبت شد</h3>
+            <h3 className="text-base font-black text-slate-900">درخواست تعمیر ثبت شد</h3>
             <p className="mt-3 text-xs text-slate-500 leading-relaxed font-medium">
-              درخواست تعمیرات شما با موفقیت ثبت شد.
-              <br />
-              تیم پشتیبانی ما در اسرع وقت با شما تماس خواهد گرفت.
-              <br />
-              هزینه تعمیر و روند پیشرفت تعمیرات در داشبورد کاربری شما قابل مشاهده خواهد بود.
+              درخواست تعمیر شما ثبت شد. به زودی با شما تماس میگیریم.
             </p>
             <div className="flex flex-col gap-2 mt-6">
               <button
@@ -580,7 +577,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                 <label className="text-xs font-bold text-slate-700">نحوه تحویل دستگاه</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
-                    onClick={() => { setDeliveryMethod('IN_PERSON'); setDeliveryAddress(''); }}
+                    onClick={() => setDeliveryMethod('IN_PERSON')}
                     className={`rounded-xl border-2 p-4 flex items-start gap-3 cursor-pointer transition-all ${
                       deliveryMethod === 'IN_PERSON' ? 'border-orange-500 bg-orange-50/20' : 'border-slate-200 hover:border-slate-300'
                     }`}
@@ -591,8 +588,8 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                       {deliveryMethod === 'IN_PERSON' && '✓'}
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-900 block">تعمیر در محل</span>
-                      <span className="text-[10px] text-slate-500 block mt-0.5">اعزام تکنسین به آدرس شما</span>
+                      <span className="text-xs font-bold text-slate-900 block">{DELIVERY_METHOD_LABELS.IN_PERSON.label}</span>
+                      <span className="text-[10px] text-slate-500 block mt-0.5">{DELIVERY_METHOD_LABELS.IN_PERSON.description}</span>
                     </div>
                   </div>
                   <div
@@ -607,28 +604,26 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                       {deliveryMethod === 'PICKUP' && '✓'}
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-slate-900 block">دریافت با پیک</span>
-                      <span className="text-[10px] text-slate-500 block mt-0.5">پیک برای دریافت دستگاه مراجعه می‌کند</span>
+                      <span className="text-xs font-bold text-slate-900 block">{DELIVERY_METHOD_LABELS.PICKUP.label}</span>
+                      <span className="text-[10px] text-slate-500 block mt-0.5">{DELIVERY_METHOD_LABELS.PICKUP.description}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {deliveryMethod === 'PICKUP' && (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-700">آدرس <span className="text-red-500">*</span></label>
-                  <div className="relative">
-                    <MapPin className="absolute right-3 top-[15px] h-4 w-4 text-slate-400" />
-                    <textarea
-                      rows={2}
-                      placeholder="نشانی کامل محل تحویل یا محل سکونت..."
-                      value={deliveryAddress}
-                      onChange={e => setDeliveryAddress(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200/80 bg-slate-50 pr-9 pl-3 py-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-medium leading-relaxed"
-                    />
-                  </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold text-slate-700">آدرس <span className="text-red-500">*</span></label>
+                <div className="relative">
+                  <MapPin className="absolute right-3 top-[15px] h-4 w-4 text-slate-400" />
+                  <textarea
+                    rows={2}
+                    placeholder="نشانی کامل محل سکونت یا تحویل دستگاه..."
+                    value={deliveryAddress}
+                    onChange={e => setDeliveryAddress(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200/80 bg-slate-50 pr-9 pl-3 py-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-medium leading-relaxed"
+                  />
                 </div>
-              )}
+              </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-bold text-slate-700">یادداشت (اختیاری)</label>

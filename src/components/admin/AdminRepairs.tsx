@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { adminApi, getApiErrorMessage, resolveImageUrl } from '../../api';
 import type { RepairRequest, RepairStatus } from '../../types';
+import { DELIVERY_METHOD_LABELS } from '../../types';
 import Modal from './Modal';
 import ConfirmModal from './ConfirmModal';
 
@@ -143,9 +144,8 @@ export default function AdminRepairs({ repairs, onRefresh, onError }: AdminRepai
         await adminApi.updateRepairCost(selectedRepair.id, safeCost, editAdminNote || undefined);
       }
       if (statusChanged) {
-        if ((costChanged || noteChanged) && editStatus === 'quoted') {
-          // updateCost already transitioned to QUOTED, skip redundant call
-        } else {
+        const costUpdateHandledStatus = (costChanged || noteChanged) && editStatus === 'quoted';
+        if (!costUpdateHandledStatus) {
           await adminApi.updateRepairStatus(selectedRepair.id, editStatus);
         }
       }
@@ -274,7 +274,7 @@ export default function AdminRepairs({ repairs, onRefresh, onError }: AdminRepai
                     </td>
                     <td className="py-3 px-3">
                       <span className="text-[10px] text-slate-500 font-medium">
-                        {r.delivery_method === 'IN_PERSON' ? 'تعمیر در محل' : 'پیک'}
+                        {DELIVERY_METHOD_LABELS[r.delivery_method]?.label || r.delivery_method}
                       </span>
                     </td>
                     <td className="py-3 px-3">{statusBadge(r.status, r.status_label)}</td>
@@ -375,7 +375,7 @@ export default function AdminRepairs({ repairs, onRefresh, onError }: AdminRepai
               <div className="rounded-2xl border border-slate-100 p-4">
                 <div className="text-[11px] font-black text-slate-800 mb-3">اطلاعات ارسال</div>
                 <div className="space-y-2.5 text-xs">
-                  <div className="flex justify-between"><span className="text-slate-500 font-medium">روش:</span><span className="font-bold text-slate-800">{selectedRepair.delivery_method === 'IN_PERSON' ? 'تعمیر در محل' : 'دریافت با پیک'}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500 font-medium">روش:</span><span className="font-bold text-slate-800">{DELIVERY_METHOD_LABELS[selectedRepair.delivery_method]?.label || selectedRepair.delivery_method}</span></div>
                   <div className="flex justify-between"><span className="text-slate-500 font-medium">آدرس:</span><span className="font-bold text-slate-800 text-left max-w-[200px]">{selectedRepair.delivery_address || '—'}</span></div>
                   {selectedRepair.delivery_notes && <div className="flex justify-between"><span className="text-slate-500 font-medium">یادداشت:</span><span className="font-bold text-slate-800">{selectedRepair.delivery_notes}</span></div>}
                 </div>
@@ -490,7 +490,7 @@ export default function AdminRepairs({ repairs, onRefresh, onError }: AdminRepai
                   const VALID_TRANSITIONS: Record<string, string[]> = {
                     submitted: ['under_review', 'quoted', 'cancelled'],
                     under_review: ['quoted', 'cancelled'],
-                    quoted: [],
+                    quoted: ['cancelled'],
                     user_confirmed: ['in_progress', 'cancelled'],
                     in_progress: ['ready_for_delivery', 'cancelled'],
                     ready_for_delivery: ['completed', 'cancelled'],

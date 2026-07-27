@@ -481,11 +481,11 @@ export default function AdminOrders({ orders, onRefresh, onError, onNavigate }: 
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="font-bold text-slate-700 group-hover:text-purple-600 transition-colors truncate max-w-[120px]">
-                              {order.shipping?.first_name} {order.shipping?.last_name}
+                              {order.customer?.first_name || order.shipping?.first_name} {order.customer?.last_name || order.shipping?.last_name}
                             </span>
                             <span className="text-[9px] text-slate-400 flex items-center gap-1" dir="ltr">
                               <Phone className="h-2.5 w-2.5" />
-                              {order.shipping?.phone}
+                              {order.customer?.mobile || order.shipping?.phone}
                             </span>
                             {order.customer?.email && (
                               <span className="text-[9px] text-slate-400 flex items-center gap-1 truncate max-w-[130px]">
@@ -652,20 +652,20 @@ export default function AdminOrders({ orders, onRefresh, onError, onNavigate }: 
                 </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="flex items-center gap-3">
-                  <div className={`h-10 w-10 rounded-full ${getAvatarColor(selectedOrder.customer?.id)} flex items-center justify-center text-white text-xs font-bold shrink-0`}>
-                    {getInitials(
-                      selectedOrder.customer?.first_name || selectedOrder.shipping?.first_name,
-                      selectedOrder.customer?.last_name || selectedOrder.shipping?.last_name
-                    )}
-                  </div>
-                  <div>
-                    <button
-                      onClick={() => handleCustomerClick(selectedOrder.customer?.id)}
-                      className="font-bold text-sm text-slate-800 hover:text-purple-600 transition-colors"
-                    >
-                      {selectedOrder.shipping?.first_name} {selectedOrder.shipping?.last_name}
-                    </button>
+                  <div className="flex items-center gap-3">
+                    <div className={`h-10 w-10 rounded-full ${getAvatarColor(selectedOrder.customer?.id)} flex items-center justify-center text-white text-xs font-bold shrink-0`}>
+                      {getInitials(
+                        selectedOrder.customer?.first_name || selectedOrder.shipping?.first_name,
+                        selectedOrder.customer?.last_name || selectedOrder.shipping?.last_name
+                      )}
+                    </div>
+                    <div>
+                      <button
+                        onClick={() => handleCustomerClick(selectedOrder.customer?.id)}
+                        className="font-bold text-sm text-slate-800 hover:text-purple-600 transition-colors"
+                      >
+                        {selectedOrder.customer?.first_name || selectedOrder.shipping?.first_name} {selectedOrder.customer?.last_name || selectedOrder.shipping?.last_name}
+                      </button>
                     <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
                       {selectedOrder.customer?.id && (
                         <span className="flex items-center gap-1">
@@ -676,11 +676,11 @@ export default function AdminOrders({ orders, onRefresh, onError, onNavigate }: 
                     </div>
                   </div>
                 </div>
-                <div className="space-y-1.5 text-[10px]">
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Phone className="h-3 w-3 text-slate-400" />
-                    <span dir="ltr">{selectedOrder.shipping?.phone}</span>
-                  </div>
+                  <div className="space-y-1.5 text-[10px]">
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <Phone className="h-3 w-3 text-slate-400" />
+                      <span dir="ltr">{selectedOrder.customer?.mobile || selectedOrder.shipping?.phone}</span>
+                    </div>
                   {selectedOrder.customer?.email && (
                     <div className="flex items-center gap-2 text-slate-600">
                       <Mail className="h-3 w-3 text-slate-400" />

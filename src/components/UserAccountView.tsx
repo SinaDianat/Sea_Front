@@ -24,6 +24,7 @@ import {
 import { authApi, orderApi, repairApi, ticketApi, activationApi, notificationApi } from '../api';
 import { resolveImageUrl, getApiErrorMessage } from '../api';
 import type { UserProfile, Order, RepairRequest, SupportTicket, Activation, RepairStatus } from '../types';
+import { DELIVERY_METHOD_LABELS } from '../types';
 
 interface UserAccountViewProps {
   onNavigate: (view: string, id?: number | string) => void;
@@ -526,7 +527,7 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
                         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-50">
                           <span className="text-[10px] text-slate-500 font-medium bg-slate-50 px-2 py-0.5 rounded-md flex items-center gap-1">
                             <MapPin className="h-3 w-3" />
-                            {req.delivery_method === 'IN_PERSON' ? 'تعمیر در محل' : 'دریافت با پیک'}
+                            {DELIVERY_METHOD_LABELS[req.delivery_method]?.label || req.delivery_method}
                           </span>
                           {(req.estimated_cost || req.final_cost) && (
                             <>
@@ -807,7 +808,7 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
                     <MapPin className="h-3 w-3" /> نحوه تحویل
                   </span>
                   <p className="mt-1 text-xs font-bold text-slate-800">
-                    {selectedRepair.delivery_method === 'IN_PERSON' ? 'تعمیر در محل' : 'دریافت با پیک'}
+                    {DELIVERY_METHOD_LABELS[selectedRepair.delivery_method]?.label || selectedRepair.delivery_method}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-100 p-3.5">

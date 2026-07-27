@@ -214,6 +214,11 @@ export interface Payment {
 // ─── Repairs ─────────────────────────────────────────────────────
 export type RepairStatus = 'submitted' | 'under_review' | 'quoted' | 'user_confirmed' | 'in_progress' | 'ready_for_delivery' | 'completed' | 'cancelled';
 
+export const DELIVERY_METHOD_LABELS: Record<string, { label: string; description: string }> = {
+  PICKUP: { label: 'ارسال با پیک به مغازه', description: 'پیک برای دریافت دستگاه مراجعه می‌کند' },
+  IN_PERSON: { label: 'تحویل حضوری به فروشگاه', description: 'دستگاه را شخصاً به فروشگاه تحویل دهید' },
+};
+
 export interface RepairAttachment {
   id: number;
   file_path: string;

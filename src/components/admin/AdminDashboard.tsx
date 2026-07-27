@@ -12,7 +12,7 @@ export default function AdminDashboard({ data }: AdminDashboardProps) {
   const cards = [
     {
       label: 'فروش امروز',
-      value: `${parseInt(stats.today_sales || '0').toLocaleString('fa-IR')} ریال`,
+      value: `${parseFloat(stats.today_sales || '0').toLocaleString('fa-IR')} ریال`,
       change: `${stats.sales_change_percent || 0}٪`,
       icon: <TrendingUp className="h-5.5 w-5.5" />,
       color: 'purple',
@@ -79,7 +79,7 @@ export default function AdminDashboard({ data }: AdminDashboardProps) {
                       {order.shipping?.first_name} {order.shipping?.last_name}
                     </td>
                     <td className="py-3 text-center font-extrabold text-orange-600">
-                      {parseInt(order.total_amount || '0').toLocaleString('fa-IR')}
+                    {parseFloat(order.total_amount || '0').toLocaleString('fa-IR')}
                     </td>
                     <td className="py-3 text-center">
                       <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${

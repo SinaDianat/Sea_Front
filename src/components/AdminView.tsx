@@ -78,8 +78,6 @@ export default function AdminView({ onNavigate }: AdminViewProps) {
           setDashboardData(await adminApi.getDashboard());
           break;
         case 'orders': {
-          const ords = await adminApi.getOrders();
-          setOrders(ords.data);
           break;
         }
         case 'repairs': {
