@@ -99,18 +99,19 @@ export default function DynamicBanner({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full mt-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
               <Clock className="h-4.5 w-4.5 text-amber-400" />
-              <span>اعزام تکنسین در کمتر از ۲ ساعت</span>
+              <span>عیب یابی در کمتر از ۱ ساعت</span>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
               <ShieldCheck className="h-4.5 w-4.5 text-amber-400" />
-              <span>۱۲ ماه گارانتی کتبی تعویض قطعه</span>
+              <span>تضمین بازگشت وجه در صورت بروز مشکل از تیم فنی ما</span>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
               <CheckCircle2 className="h-4.5 w-4.5 text-amber-400" />
-              <span>عیب‌یابی رایگان در صورت تعمیر کالا</span>
+              <span>۳ روز محلت تست دستگاه پس از تعمیرات </span>
             </div>
           </div>
 
+         
           <button
             onClick={() => onNavigate(targetView)}
             className="mt-6 rounded-xl bg-orange-600 px-6 py-4 text-xs font-bold text-white hover:bg-orange-500 hover:shadow-lg hover:shadow-orange-500/30 transition-all duration-200 cursor-pointer"

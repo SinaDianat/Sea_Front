@@ -21,14 +21,14 @@ export default function AdminBanners({ banners, onRefresh, onError }: AdminBanne
 
   const [title, setTitle] = useState('');
   const [link, setLink] = useState('');
-  const [position, setPosition] = useState('main_slider');
+  const [position, setPosition] = useState('home_slider');
   const [sortOrder, setSortOrder] = useState('0');
   const [status, setStatus] = useState(true);
   const [imageFile, setImageFile] = useState<File | null>(null);
 
   const openCreate = () => {
     setModalType('create'); setSelected(null);
-    setTitle(''); setLink(''); setPosition('main_slider'); setSortOrder('0'); setStatus(true); setImageFile(null);
+    setTitle(''); setLink(''); setPosition('home_slider'); setSortOrder('0'); setStatus(true); setImageFile(null);
     setModalOpen(true);
   };
 
@@ -142,9 +142,10 @@ export default function AdminBanners({ banners, onRefresh, onError }: AdminBanne
               <label className="text-[10px] font-bold text-slate-500">موقعیت *</label>
               <select value={position} onChange={(e) => setPosition(e.target.value)} required
                 className="rounded-xl border border-slate-200 p-2.5 text-xs outline-none focus:border-purple-500 font-bold">
-                <option value="main_slider">اسلایدر اصلی</option>
-                <option value="sidebar">سایدبار</option>
-                <option value="bottom_banner">پایین صفحه</option>
+                <option value="home_slider">اسلایدر صفحه اصلی</option>
+                <option value="home_top">بالای صفحه اصلی</option>
+                <option value="home_middle">وسط صفحه اصلی</option>
+                <option value="home_bottom">پایین صفحه اصلی</option>
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
