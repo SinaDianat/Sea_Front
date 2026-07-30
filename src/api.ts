@@ -206,8 +206,10 @@ function isAuthenticated(): boolean {
 }
 
 // ─── Auth Error Callback ─────────────────────────────────────────
-// App.tsx registers this so that 401 errors automatically redirect
-// users to the login page with a friendly Persian message.
+// The AuthContext registers this so that the interceptor can notify
+// the app when auth credentials are lost due to a 401 response.
+// This callback must NOT navigate, show modals, or trigger side effects.
+// It only clears in-memory auth state.
 let _onAuthError: (() => void) | null = null;
 
 export function setAuthErrorHandler(fn: () => void): void {
@@ -223,7 +225,10 @@ client.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 or token errors globally – clear token and trigger redirect
+// Handle 401 or token errors globally.
+// This interceptor only clears the token and notifies the app.
+// It does NOT navigate, show modals, or change routes.
+// Navigation and modals are handled by ProtectedRoute + AuthContext.
 client.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -236,6 +241,7 @@ client.interceptors.response.use(
       
     if (isAuthError) {
       clearToken();
+      // Notify the app that auth is lost (no navigation, no modals here)
       if (_onAuthError) {
         _onAuthError();
       }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Activity, TrendingUp, Settings, X
+import {
+  Activity, TrendingUp, Settings, X, LayoutDashboard, Menu
 } from 'lucide-react';
 import { adminApi, authApi, getApiErrorMessage } from '../api';
 import type { UserProfile, Order, RepairRequest, SupportTicket, Activation, Product, Category, Banner, FAQItem } from '../types';
@@ -153,7 +153,10 @@ export default function AdminView({ onNavigate }: AdminViewProps) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 text-center">
-        <div className="h-12 w-12 rounded-full border-4 border-purple-500 border-t-transparent animate-spin mb-4" />
+        <div className="relative h-14 w-14 mb-5">
+          <div className="absolute inset-0 rounded-full border-4 border-purple-100" />
+          <div className="absolute inset-0 rounded-full border-4 border-purple-500 border-t-transparent animate-spin" />
+        </div>
         <span className="text-xs font-bold text-slate-500">در حال بارگذاری داشبورد...</span>
       </div>
     );
@@ -174,7 +177,10 @@ export default function AdminView({ onNavigate }: AdminViewProps) {
     if (tabLoading) {
       return (
         <div className="flex flex-col items-center justify-center p-24 text-center bg-white rounded-2xl border border-slate-100">
-          <div className="h-10 w-10 rounded-full border-4 border-purple-500 border-t-transparent animate-spin mb-4" />
+          <div className="relative h-11 w-11 mb-4">
+            <div className="absolute inset-0 rounded-full border-4 border-purple-100" />
+            <div className="absolute inset-0 rounded-full border-4 border-purple-500 border-t-transparent animate-spin" />
+          </div>
           <span className="text-xs font-bold text-slate-500">در حال بارگذاری...</span>
         </div>
       );
@@ -217,25 +223,35 @@ export default function AdminView({ onNavigate }: AdminViewProps) {
   };
 
   return (
-    <div className="pb-16 text-right animate-fade-in font-sans">
-      
+    <div className="pb-16 text-right font-sans">
+
       {/* Header Banner */}
-      <div className="mb-8 rounded-3xl bg-slate-900 text-white p-6 sm:p-8 relative overflow-hidden shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="absolute top-0 left-0 w-full h-full opacity-10 bg-[radial-gradient(circle_at_bottom_right,_var(--tw-gradient-stops))] from-purple-500 to-transparent pointer-events-none" />
-        <div>
-          <span className="rounded-full bg-purple-500/10 px-3 py-1 text-xs font-bold text-purple-400 border border-purple-500/20">پنل مدیریت</span>
-          <h1 className="text-xl sm:text-2xl font-black text-white mt-2">داشبورد مدیریت فروشگاه</h1>
-          <p className="text-xs text-slate-400 mt-1">مدیریت محصولات، سفارشات، تعمیرات و پشتیبانی</p>
+      <div className="mb-8 rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-6 sm:p-8 relative overflow-hidden shadow-xl shadow-slate-900/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-purple-500/15 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-10 w-48 h-48 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+        <div className="relative z-10">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/10 px-3 py-1 text-[10px] font-bold text-purple-300 border border-purple-500/20">
+            <LayoutDashboard className="h-3.5 w-3.5" />
+            پنل مدیریت
+          </span>
+          <h1 className="text-xl sm:text-2xl font-black text-white mt-3">داشبورد مدیریت فروشگاه</h1>
+          <p className="text-xs text-slate-400 mt-1.5">مدیریت محصولات، سفارشات، تعمیرات و پشتیبانی</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="relative z-10 flex items-center gap-3">
           <button
             onClick={() => setShowMobileMenu(true)}
-            className="lg:hidden rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-white hover:bg-white/10"
+            className="lg:hidden flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/10 transition-colors"
           >
+            <Menu className="h-3.5 w-3.5" />
             منوی بخش‌ها
           </button>
-          <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
-          <span className="text-xs font-bold text-slate-300">فعال</span>
+          <div className="flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+            </span>
+            <span className="text-[11px] font-bold text-emerald-300">فعال</span>
+          </div>
         </div>
       </div>
 
@@ -249,7 +265,7 @@ export default function AdminView({ onNavigate }: AdminViewProps) {
         {/* Mobile Sidebar Overlay */}
         {showMobileMenu && (
           <div className="fixed inset-0 z-50 lg:hidden">
-            <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setShowMobileMenu(false)} />
+            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setShowMobileMenu(false)} />
             <div className="relative w-72 max-w-full bg-white h-full p-6 shadow-2xl overflow-y-auto">
               <AdminSidebar activeTab={activeTab} onTabChange={setActiveTab} onClose={() => setShowMobileMenu(false)} isMobile />
             </div>
@@ -270,4 +286,3 @@ export default function AdminView({ onNavigate }: AdminViewProps) {
     </div>
   );
 }
-

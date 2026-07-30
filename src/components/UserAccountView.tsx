@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   User,
   ShoppingBag,
@@ -12,7 +12,6 @@ import {
   ArrowLeft,
   Send,
   Plus,
-  AlertCircle,
   ShieldCheck,
   Activity,
   Eye,
@@ -20,11 +19,32 @@ import {
   Download,
   Image as ImageIcon,
   File as FileIcon,
+  LogOut,
 } from 'lucide-react';
-import { authApi, orderApi, repairApi, ticketApi, activationApi, notificationApi } from '../api';
-import { resolveImageUrl, getApiErrorMessage } from '../api';
-import type { UserProfile, Order, RepairRequest, SupportTicket, Activation, RepairStatus } from '../types';
+import {
+  authApi,
+  orderApi,
+  repairApi,
+  ticketApi,
+  activationApi,
+  resolveImageUrl,
+  getApiErrorMessage,
+} from '../api';
+import { useAuth } from '../contexts/AuthContext';
+import type {
+  UserProfile,
+  Order,
+  RepairRequest,
+  SupportTicket,
+  Activation,
+  RepairStatus,
+} from '../types';
 import { DELIVERY_METHOD_LABELS } from '../types';
+
+/* ─── Types & constants ───────────────────────────────────────────────────── */
+
+type SubTab = 'profile' | 'orders' | 'repairs' | 'tickets' | 'activations';
+type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
 
 interface UserAccountViewProps {
   onNavigate: (view: string, id?: number | string) => void;
@@ -32,43 +52,119 @@ interface UserAccountViewProps {
   onAuthChange: () => void;
 }
 
-export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }: UserAccountViewProps) {
+const REPAIR_STATUS_STYLES: Record<string, { bg: string; text: string; border: string }> = {
+  submitted: { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' },
+  under_review: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
+  quoted: { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
+  user_confirmed: { bg: 'bg-cyan-50', text: 'text-cyan-700', border: 'border-cyan-200' },
+  in_progress: { bg: 'bg-orange-50', text: 'text-orange-600', border: 'border-orange-200' },
+  ready_for_delivery: { bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-200' },
+  completed: { bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-200' },
+  cancelled: { bg: 'bg-red-50', text: 'text-red-500', border: 'border-red-200' },
+};
+
+const REPAIR_STATUS_LABELS: Record<string, string> = {
+  submitted: 'ثبت شده',
+  under_review: 'در حال بررسی',
+  quoted: 'قیمت اعلام شد',
+  user_confirmed: 'تأیید کاربر',
+  in_progress: 'در حال انجام',
+  ready_for_delivery: 'آماده تحویل',
+  completed: 'تکمیل شده',
+  cancelled: 'لغو شده',
+};
+
+const REPAIR_TIMELINE: RepairStatus[] = [
+  'submitted',
+  'under_review',
+  'quoted',
+  'user_confirmed',
+  'in_progress',
+  'ready_for_delivery',
+  'completed',
+];
+
+const TICKET_STATUS_STYLES: Record<string, string> = {
+  answered: 'bg-blue-50 text-blue-600 border-blue-200',
+  waiting_for_user: 'bg-amber-50 text-amber-600 border-amber-200',
+  closed: 'bg-slate-50 text-slate-500 border-slate-200',
+  default: 'bg-orange-50 text-orange-600 border-orange-200',
+};
+
+/* ─── Helpers ─────────────────────────────────────────────────────────────── */
+
+function formatPrice(price: string | null | undefined) {
+  if (!price || price === '0' || price === '0.00') return '—';
+  return `${parseInt(price, 10).toLocaleString('fa-IR')} ریال`;
+}
+
+function formatDate(dateStr: string | null | undefined) {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('fa-IR', {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function ticketStatusClass(status: string) {
+  return TICKET_STATUS_STYLES[status] ?? TICKET_STATUS_STYLES.default;
+}
+
+const inputClass =
+  'rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs font-semibold outline-none transition-all focus:border-orange-500 focus:bg-white';
+
+/* ─── Main component ──────────────────────────────────────────────────────── */
+
+export default function UserAccountView({
+  onNavigate,
+  tabTrigger,
+  onAuthChange,
+}: UserAccountViewProps) {
+  const { logout: authLogout } = useAuth();
+
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [repairs, setRepairs] = useState<RepairRequest[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [activations, setActivations] = useState<Activation[]>([]);
-  const [activeSubTab, setActiveSubTab] = useState<'profile' | 'orders' | 'repairs' | 'tickets' | 'activations'>('profile');
+  const [activeSubTab, setActiveSubTab] = useState<SubTab>('profile');
+  const [loading, setLoading] = useState(true);
+  const [formError, setFormError] = useState<string | null>(null);
 
+  // Profile edit
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editFirstName, setEditFirstName] = useState('');
   const [editLastName, setEditLastName] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
+  // Auth
   const [authMobile, setAuthMobile] = useState('');
   const [authCode, setAuthCode] = useState('');
   const [authStep, setAuthStep] = useState<'mobile' | 'code'>('mobile');
   const [authLoading, setAuthLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
 
+  // Tickets
   const [isCreatingTicket, setIsCreatingTicket] = useState(false);
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketDescription, setTicketDescription] = useState('');
-  const [ticketPriority, setTicketPriority] = useState<'low' | 'normal' | 'high' | 'urgent'>('normal');
-
+  const [ticketPriority, setTicketPriority] = useState<TicketPriority>('normal');
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
   const [chatMessage, setChatMessage] = useState('');
   const [isSendingMsg, setIsSendingMsg] = useState(false);
 
+  // Repair modal
   const [selectedRepair, setSelectedRepair] = useState<RepairRequest | null>(null);
   const [showRepairModal, setShowRepairModal] = useState(false);
   const [repairDetailLoading, setRepairDetailLoading] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  /* ── Data loading ─────────────────────────────────────────────────────── */
 
-  const loadAllUserData = async () => {
+  const loadAllUserData = useCallback(async () => {
     setLoading(true);
     try {
       const [p, ords, reps, tkts, acts] = await Promise.all([
@@ -92,19 +188,32 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
       }
 
       if (selectedTicket) {
-        const fresh = (tkts as any).data?.find((t: SupportTicket) => t.id === selectedTicket.id);
+        const fresh = (tkts as any).data?.find(
+          (t: SupportTicket) => t.id === selectedTicket.id
+        );
         if (fresh) setSelectedTicket(fresh);
       }
     } catch (e) {
-      setFormError(getApiErrorMessage(e, 'برای مشاهده حساب کاربری ابتدا وارد شوید.'));
+      setFormError(
+        getApiErrorMessage(e, 'برای مشاهده حساب کاربری ابتدا وارد شوید.')
+      );
     } finally {
       setLoading(false);
     }
-  };
+  }, [isEditingProfile, selectedTicket]);
 
   useEffect(() => {
     loadAllUserData();
-  }, [tabTrigger, activeSubTab]);
+  }, [tabTrigger, activeSubTab]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ── Handlers ─────────────────────────────────────────────────────────── */
+
+  const switchTab = (tab: SubTab) => {
+    setActiveSubTab(tab);
+    setSelectedTicket(null);
+    setIsCreatingTicket(false);
+    setFormError(null);
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,8 +260,8 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
     try {
       await ticketApi.addMessage(selectedTicket.id, chatMessage);
       setChatMessage('');
-      const updatedTicket = await ticketApi.getById(selectedTicket.id);
-      setSelectedTicket(updatedTicket);
+      const updated = await ticketApi.getById(selectedTicket.id);
+      setSelectedTicket(updated);
       const tkts = await ticketApi.getAll();
       setTickets(tkts.data);
     } catch (e) {
@@ -162,35 +271,6 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
     }
   };
 
-  const REPAIR_STATUS_STYLES: Record<string, { bg: string; text: string; border: string }> = {
-    submitted: { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' },
-    under_review: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-    quoted: { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
-    user_confirmed: { bg: 'bg-cyan-50', text: 'text-cyan-700', border: 'border-cyan-200' },
-    in_progress: { bg: 'bg-orange-50', text: 'text-orange-600', border: 'border-orange-200' },
-    ready_for_delivery: { bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-200' },
-    completed: { bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-200' },
-    cancelled: { bg: 'bg-red-50', text: 'text-red-500', border: 'border-red-200' },
-  };
-
-  const REPAIR_STATUS_LABELS: Record<string, string> = {
-    submitted: 'ثبت شده', under_review: 'در حال بررسی', quoted: 'قیمت اعلام شد',
-    user_confirmed: 'تأیید کاربر', in_progress: 'در حال انجام', ready_for_delivery: 'آماده تحویل',
-    completed: 'تکمیل شده', cancelled: 'لغو شده',
-  };
-
-  const REPAIR_TIMELINE: RepairStatus[] = ['submitted', 'under_review', 'quoted', 'user_confirmed', 'in_progress', 'ready_for_delivery', 'completed'];
-
-  const formatRepairPrice = (price: string | null | undefined) => {
-    if (!price || price === '0' || price === '0.00') return '—';
-    return `${parseInt(price).toLocaleString('fa-IR')} ریال`;
-  };
-
-  const formatRepairDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleDateString('fa-IR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  };
-
   const handleConfirmRepair = async (repairId: number) => {
     try {
       await repairApi.confirm(repairId);
@@ -198,6 +278,20 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
       setShowRepairModal(false);
     } catch (e) {
       setFormError(getApiErrorMessage(e, 'خطا در تایید درخواست تعمیر.'));
+    }
+  };
+
+  const openRepairDetail = async (req: RepairRequest) => {
+    setSelectedRepair(req);
+    setShowRepairModal(true);
+    setRepairDetailLoading(true);
+    try {
+      const fresh = await repairApi.getById(req.id);
+      setSelectedRepair(fresh);
+    } catch {
+      /* keep existing data */
+    } finally {
+      setRepairDetailLoading(false);
     }
   };
 
@@ -234,27 +328,24 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
   };
 
   const handleLogout = async () => {
-    await authApi.logout();
-    setProfile(null);
-    setOrders([]);
-    setRepairs([]);
-    setTickets([]);
-    setActivations([]);
-    setAuthStep('mobile');
-    setFormError(null);
-    onAuthChange();
-    // Navigate to account view which will show the login form
-    onNavigate('account');
+    await authLogout();
+    onNavigate('home');
   };
+
+  /* ── Loading ──────────────────────────────────────────────────────────── */
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 text-center">
-        <div className="h-12 w-12 rounded-full border-4 border-orange-500 border-t-transparent animate-spin mb-4" />
-        <span className="text-xs font-bold text-slate-500">در حال دریافت اطلاعات کاربری...</span>
+        <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
+        <span className="text-xs font-bold text-slate-500">
+          در حال دریافت اطلاعات کاربری...
+        </span>
       </div>
     );
   }
+
+  /* ── Auth gate ────────────────────────────────────────────────────────── */
 
   if (!profile) {
     return (
@@ -265,11 +356,15 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
           </div>
           <div>
             <h3 className="text-sm font-black text-slate-900">ورود یا ثبت‌نام</h3>
-            <p className="mt-1 text-[11px] font-medium text-slate-500">ورود با کد یکبار مصرف پیامکی</p>
+            <p className="mt-1 text-[11px] font-medium text-slate-500">
+              ورود با کد یکبار مصرف پیامکی
+            </p>
           </div>
         </div>
-        {formError && <div className="mb-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-bold text-red-600">{formError}</div>}
-        {authMessage && <div className="mb-4 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-xs font-bold text-emerald-700">{authMessage}</div>}
+
+        {formError && <AlertBanner type="error" message={formError} />}
+        {authMessage && <AlertBanner type="success" message={authMessage} />}
+
         {authStep === 'mobile' ? (
           <form onSubmit={handleSendOtp} className="flex flex-col gap-4">
             <label className="text-xs font-bold text-slate-700">شماره موبایل</label>
@@ -277,10 +372,13 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
               value={authMobile}
               onChange={(e) => setAuthMobile(e.target.value)}
               placeholder="09123456789"
-              className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-sm font-bold tracking-wider outline-none focus:border-orange-500"
               dir="ltr"
+              className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-sm font-bold tracking-wider outline-none focus:border-orange-500"
             />
-            <button disabled={authLoading} className="rounded-xl bg-slate-900 py-3 text-xs font-bold text-white hover:bg-orange-600 disabled:bg-slate-300">
+            <button
+              disabled={authLoading}
+              className="rounded-xl bg-slate-900 py-3 text-xs font-bold text-white transition-colors hover:bg-orange-600 disabled:bg-slate-300"
+            >
               {authLoading ? 'در حال ارسال...' : 'دریافت کد تایید'}
             </button>
           </form>
@@ -292,13 +390,20 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
               onChange={(e) => setAuthCode(e.target.value)}
               maxLength={6}
               placeholder="123456"
-              className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-lg font-black tracking-[0.5em] outline-none focus:border-orange-500"
               dir="ltr"
+              className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-lg font-black tracking-[0.5em] outline-none focus:border-orange-500"
             />
-            <button disabled={authLoading} className="rounded-xl bg-orange-600 py-3 text-xs font-bold text-white hover:bg-orange-500 disabled:bg-slate-300">
+            <button
+              disabled={authLoading}
+              className="rounded-xl bg-orange-600 py-3 text-xs font-bold text-white transition-colors hover:bg-orange-500 disabled:bg-slate-300"
+            >
               {authLoading ? 'در حال بررسی...' : 'ورود به حساب'}
             </button>
-            <button type="button" onClick={() => setAuthStep('mobile')} className="text-xs font-bold text-slate-500">
+            <button
+              type="button"
+              onClick={() => setAuthStep('mobile')}
+              className="text-xs font-bold text-slate-500"
+            >
               تغییر شماره موبایل
             </button>
           </form>
@@ -307,621 +412,1093 @@ export default function UserAccountView({ onNavigate, tabTrigger, onAuthChange }
     );
   }
 
+  /* ── Main layout ──────────────────────────────────────────────────────── */
+
   return (
-    <div className="pb-16 animate-fade-in text-right">
+    <div className="animate-fade-in pb-16 text-right">
+      {/* Header banner */}
+      <div className="relative mb-8 flex flex-col items-center justify-between gap-6 overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-sm sm:flex-row sm:p-8">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-orange-500/20 to-transparent opacity-60" />
 
-      <div className="mb-8 rounded-3xl bg-slate-900 text-white p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden shadow-sm">
-        <div className="absolute top-0 left-0 w-full h-full opacity-10 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-orange-500 to-transparent pointer-events-none" />
-
-        <div className="flex items-center gap-4">
-          <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-orange-500 p-0.5 shrink-0 flex items-center justify-center bg-orange-100 text-orange-600 text-xl font-black">
+        <div className="relative flex items-center gap-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-orange-500 bg-orange-100 p-0.5 text-xl font-black text-orange-600">
             {profile.first_name?.[0] || profile.mobile?.[0]}
           </div>
           <div>
-            <h1 className="text-base sm:text-lg font-black">{profile.first_name} {profile.last_name}</h1>
-            <p className="text-xs text-slate-400 mt-1">{profile.mobile} • {profile.email}</p>
+            <h1 className="text-base font-black sm:text-lg">
+              {profile.first_name} {profile.last_name}
+            </h1>
+            <p className="mt-1 text-xs text-slate-400">
+              {profile.mobile}
+              {profile.email ? ` • ${profile.email}` : ''}
+            </p>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md px-6 py-4 flex flex-col items-center sm:items-end gap-1.5 min-w-[180px]">
-          <span className="text-[10px] text-slate-400 font-extrabold flex items-center gap-1">
+        <div className="relative flex min-w-[180px] flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 backdrop-blur-md sm:items-end">
+          <span className="flex items-center gap-1 text-[10px] font-extrabold text-slate-400">
             <CreditCard className="h-3.5 w-3.5" />
             وضعیت حساب
           </span>
           <span className="text-sm font-black text-amber-400">{profile.role_label}</span>
-          <button onClick={handleLogout} className="mt-1 text-[10px] font-bold text-slate-300 hover:text-white">خروج از حساب</button>
+          <button
+            onClick={handleLogout}
+            className="mt-1 flex items-center gap-1 text-[10px] font-bold text-slate-300 transition-colors hover:text-white"
+          >
+            <LogOut className="h-3 w-3" />
+            خروج از حساب
+          </button>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-8">
-
-        <aside className="w-full md:w-60 rounded-2xl border border-slate-100 bg-white p-4 shrink-0 flex flex-col gap-1 shadow-sm">
-          <button onClick={() => { setActiveSubTab('profile'); setSelectedTicket(null); }}
-            className={`text-right text-xs font-bold py-3 px-4 rounded-xl transition-colors flex items-center gap-2.5 ${activeSubTab === 'profile' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:bg-slate-50'
-              }`}>
-            <User className="h-4.5 w-4.5" />
-            <span>مشخصات پروفایل</span>
-          </button>
-          <button onClick={() => { setActiveSubTab('orders'); setSelectedTicket(null); }}
-            className={`text-right text-xs font-bold py-3 px-4 rounded-xl transition-colors flex items-center gap-2.5 ${activeSubTab === 'orders' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:bg-slate-50'
-              }`}>
-            <ShoppingBag className="h-4.5 w-4.5" />
-            <span>سفارشات</span>
-            {orders.length > 0 && <span className="mr-auto rounded-full bg-orange-600 px-2 py-0.5 text-[9px] text-white font-extrabold">{orders.length}</span>}
-          </button>
-          <button onClick={() => { setActiveSubTab('repairs'); setSelectedTicket(null); }}
-            className={`text-right text-xs font-bold py-3 px-4 rounded-xl transition-colors flex items-center gap-2.5 ${activeSubTab === 'repairs' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:bg-slate-50'
-              }`}>
-            <Wrench className="h-4.5 w-4.5" />
-            <span>تعمیرات</span>
-            {repairs.length > 0 && <span className="mr-auto rounded-full bg-orange-600 px-2 py-0.5 text-[9px] text-white font-extrabold">{repairs.length}</span>}
-          </button>
-          <button onClick={() => { setActiveSubTab('tickets'); setSelectedTicket(null); }}
-            className={`text-right text-xs font-bold py-3 px-4 rounded-xl transition-colors flex items-center gap-2.5 ${activeSubTab === 'tickets' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:bg-slate-50'
-              }`}>
-            <MessageSquare className="h-4.5 w-4.5" />
-            <span>تیکت‌ها</span>
-            {tickets.length > 0 && <span className="mr-auto rounded-full bg-orange-600 px-2 py-0.5 text-[9px] text-white font-extrabold">{tickets.length}</span>}
-          </button>
-          <button onClick={() => { setActiveSubTab('activations'); setSelectedTicket(null); }}
-            className={`text-right text-xs font-bold py-3 px-4 rounded-xl transition-colors flex items-center gap-2.5 ${activeSubTab === 'activations' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:bg-slate-50'
-              }`}>
-            <ShieldCheck className="h-4.5 w-4.5" />
-            <span>گارانتی‌ها</span>
-            {activations.length > 0 && <span className="mr-auto rounded-full bg-orange-600 px-2 py-0.5 text-[9px] text-white font-extrabold">{activations.length}</span>}
-          </button>
+      <div className="flex flex-col gap-8 md:flex-row">
+        {/* Sidebar */}
+        <aside className="flex w-full shrink-0 flex-col gap-1 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm md:w-60">
+          <NavItem
+            active={activeSubTab === 'profile'}
+            icon={<User className="h-4.5 w-4.5" />}
+            label="مشخصات پروفایل"
+            onClick={() => switchTab('profile')}
+          />
+          <NavItem
+            active={activeSubTab === 'orders'}
+            icon={<ShoppingBag className="h-4.5 w-4.5" />}
+            label="سفارشات"
+            badge={orders.length}
+            onClick={() => switchTab('orders')}
+          />
+          <NavItem
+            active={activeSubTab === 'repairs'}
+            icon={<Wrench className="h-4.5 w-4.5" />}
+            label="تعمیرات"
+            badge={repairs.length}
+            onClick={() => switchTab('repairs')}
+          />
+          <NavItem
+            active={activeSubTab === 'tickets'}
+            icon={<MessageSquare className="h-4.5 w-4.5" />}
+            label="تیکت‌ها"
+            badge={tickets.length}
+            onClick={() => switchTab('tickets')}
+          />
+          <NavItem
+            active={activeSubTab === 'activations'}
+            icon={<ShieldCheck className="h-4.5 w-4.5" />}
+            label="گارانتی‌ها"
+            badge={activations.length}
+            onClick={() => switchTab('activations')}
+          />
         </aside>
 
-        <div className="flex-1 rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 min-h-[400px] shadow-sm">
+        {/* Content panel */}
+        <div className="min-h-[400px] flex-1 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          {formError && activeSubTab !== 'tickets' && (
+            <div className="mb-4">
+              <AlertBanner type="error" message={formError} />
+            </div>
+          )}
 
           {activeSubTab === 'profile' && (
-            <div className="flex flex-col gap-6">
-              <div className="flex items-center justify-between border-b border-slate-50 pb-3">
-                <h2 className="text-sm font-extrabold text-slate-950">اطلاعات هویتی</h2>
-                {!isEditingProfile && (
-                  <button onClick={() => setIsEditingProfile(true)} className="text-xs font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer">
-                    <Edit3 className="h-4 w-4" />
-                    ویرایش
-                  </button>
-                )}
-              </div>
-
-              {saveSuccess && (
-                <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-4 text-xs font-bold text-emerald-700">
-                  تغییرات ذخیره شد.
-                </div>
-              )}
-              {formError && (
-                <div className="rounded-xl bg-red-50 border border-red-100 p-4 text-xs font-bold text-red-600">
-                  {formError}
-                </div>
-              )}
-
-              {isEditingProfile ? (
-                <form onSubmit={handleSaveProfile} className="flex flex-col gap-5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-700">نام</label>
-                      <input type="text" value={editFirstName} onChange={(e) => setEditFirstName(e.target.value)}
-                        className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-semibold" />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-slate-700">نام خانوادگی</label>
-                      <input type="text" value={editLastName} onChange={(e) => setEditLastName(e.target.value)}
-                        className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-semibold" />
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-700">ایمیل</label>
-                    <input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-semibold" />
-                  </div>
-                  <div className="flex gap-3 mt-2">
-                    <button type="button" onClick={() => setIsEditingProfile(false)} className="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50">
-                      انصراف
-                    </button>
-                    <button type="submit" className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition-colors cursor-pointer">
-                      ذخیره
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs mt-1">
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-slate-400 font-bold">نام و نام خانوادگی</span>
-                    <span className="text-slate-800 font-extrabold">{profile.first_name} {profile.last_name}</span>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-slate-400 font-bold">تلفن همراه</span>
-                    <span className="text-slate-800 font-extrabold">{profile.mobile}</span>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-slate-400 font-bold">ایمیل</span>
-                    <span className="text-slate-800 font-extrabold">{profile.email || 'ثبت نشده'}</span>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-slate-400 font-bold">نقش کاربری</span>
-                    <span className="text-slate-800 font-extrabold">{profile.role_label}</span>
-                  </div>
-                </div>
-              )}
-            </div>
+            <ProfileTab
+              profile={profile}
+              isEditing={isEditingProfile}
+              setIsEditing={setIsEditingProfile}
+              editFirstName={editFirstName}
+              setEditFirstName={setEditFirstName}
+              editLastName={editLastName}
+              setEditLastName={setEditLastName}
+              editEmail={editEmail}
+              setEditEmail={setEditEmail}
+              saveSuccess={saveSuccess}
+              formError={formError}
+              onSave={handleSaveProfile}
+            />
           )}
 
-          {activeSubTab === 'orders' && (
-            <div className="flex flex-col gap-6">
-              <h2 className="text-sm font-extrabold text-slate-950 border-b border-slate-50 pb-3">سفارشات شما</h2>
-              {orders.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 text-xs">هیچ سفارشی ثبت نشده است.</div>
-              ) : (
-                <div className="flex flex-col gap-5">
-                  {orders.map((order) => (
-                    <div key={order.id} className="rounded-2xl border border-slate-100 p-5 flex flex-col gap-4">
-                      <div className="flex flex-wrap items-center justify-between border-b border-slate-50 pb-3 gap-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-extrabold text-slate-800 bg-slate-50 px-2.5 py-1 rounded-lg">{order.order_number}</span>
-                          <span className="text-[10px] text-slate-400 font-bold">{order.created_at}</span>
-                        </div>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${order.status === 'completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
-                          }`}>
-                          {order.status_label}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-3">
-                        {order.items.map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-xs">
-                            <span className="text-slate-600 font-medium">{item.product_name} (x{item.quantity})</span>
-                            <span className="text-slate-800 font-bold">{parseInt(item.total_price).toLocaleString('fa-IR')} ریال</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="border-t border-slate-50 pt-3.5 flex items-center justify-between text-xs">
-                        <span className="text-slate-400 font-bold">مجموع:</span>
-                        <span className="text-orange-600 font-black">{parseInt(order.total_amount).toLocaleString('fa-IR')} ریال</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          {activeSubTab === 'orders' && <OrdersTab orders={orders} />}
 
           {activeSubTab === 'repairs' && (
-            <div className="flex flex-col gap-6">
-              <div className="flex items-center justify-between border-b border-slate-50 pb-3">
-                <h2 className="text-sm font-extrabold text-slate-950">تعمیرات</h2>
-                <button onClick={() => onNavigate('repairs')} className="text-xs font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer">
-                  <Plus className="h-4 w-4" />
-                  ثبت درخواست جدید
-                </button>
-              </div>
-
-              {repairs.length === 0 ? (
-                <div className="py-16 text-center">
-                  <Wrench className="h-12 w-12 text-slate-200 mx-auto mb-3" />
-                  <span className="text-xs font-bold text-slate-500">هیچ درخواست تعمیری ثبت نشده است.</span>
-                  <button onClick={() => onNavigate('repairs')} className="mt-3 block mx-auto text-xs font-bold text-orange-600 hover:text-orange-700">
-                    ثبت اولین درخواست
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {repairs.map(req => {
-                    const s = REPAIR_STATUS_STYLES[req.status] || REPAIR_STATUS_STYLES.submitted;
-                    return (
-                      <div key={req.id} className="rounded-2xl border border-slate-100 p-5 flex flex-col gap-3.5 hover:border-slate-200 transition-all">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <span className="text-xs font-extrabold text-slate-800 bg-slate-50 px-2 py-0.5 rounded-md">#{req.id}</span>
-                            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold border ${s.bg} ${s.text} ${s.border}`}>
-                              {req.status_label}
-                            </span>
-                          </div>
-                          <span className="text-[10px] text-slate-400 font-bold">{formatRepairDate(req.created_at)}</span>
-                        </div>
-
-                        <div className="text-xs font-bold text-slate-700">{req.device_model}</div>
-                        <div className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">{req.description}</div>
-
-                        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-50">
-                          <span className="text-[10px] text-slate-500 font-medium bg-slate-50 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            {DELIVERY_METHOD_LABELS[req.delivery_method]?.label || req.delivery_method}
-                          </span>
-                          {(req.estimated_cost || req.final_cost) && (
-                            <>
-                              {req.estimated_cost && (
-                                <span className="text-[10px] text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-md">
-                                  تخمینی: {formatRepairPrice(req.estimated_cost)}
-                                </span>
-                              )}
-                              {req.final_cost && (
-                                <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
-                                  نهایی: {formatRepairPrice(req.final_cost)}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </div>
-
-                        <button
-                          onClick={async () => {
-                            setSelectedRepair(req);
-                            setShowRepairModal(true);
-                            setRepairDetailLoading(true);
-                            try {
-                              const fresh = await repairApi.getById(req.id);
-                              setSelectedRepair(fresh);
-                            } catch {
-                            } finally {
-                              setRepairDetailLoading(false);
-                            }
-                          }}
-                          className="self-start rounded-xl border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-600 hover:border-orange-300 hover:text-orange-700 flex items-center gap-1.5 cursor-pointer transition-colors"
-                        >
-                          <Eye className="h-3.5 w-3.5" /> مشاهده جزئیات
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <RepairsTab
+              repairs={repairs}
+              onNavigate={onNavigate}
+              onOpenDetail={openRepairDetail}
+            />
           )}
 
           {activeSubTab === 'tickets' && (
-            <div className="flex flex-col gap-6">
-              {!selectedTicket ? (
-                <div className="flex flex-col gap-6">
-                  <div className="flex items-center justify-between border-b border-slate-50 pb-3">
-                    <h2 className="text-sm font-extrabold text-slate-950">تیکت‌های پشتیبانی</h2>
-                    {!isCreatingTicket && (
-                      <button onClick={() => setIsCreatingTicket(true)} className="text-xs font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer">
-                        <Plus className="h-4 w-4" />
-                        تیکت جدید
-                      </button>
-                    )}
-                  </div>
-
-                  {isCreatingTicket ? (
-                    <form onSubmit={handleCreateTicket} className="flex flex-col gap-4">
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-bold text-slate-700">موضوع</label>
-                        <input type="text" value={ticketSubject} onChange={(e) => setTicketSubject(e.target.value)}
-                          className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-semibold" />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-bold text-slate-700">شرح</label>
-                        <textarea rows={4} value={ticketDescription} onChange={(e) => setTicketDescription(e.target.value)}
-                          className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-semibold leading-relaxed" />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-bold text-slate-700">اولویت</label>
-                        <select value={ticketPriority} onChange={(e) => setTicketPriority(e.target.value as any)}
-                          className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 font-bold">
-                          <option value="low">کم</option>
-                          <option value="normal">متوسط</option>
-                          <option value="high">بالا</option>
-                          <option value="urgent">فوری</option>
-                        </select>
-                      </div>
-                      <div className="flex gap-3 mt-1">
-                        <button type="button" onClick={() => setIsCreatingTicket(false)} className="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50">
-                          انصراف
-                        </button>
-                        <button type="submit" className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition-colors cursor-pointer">
-                          ثبت تیکت
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="flex flex-col gap-4">
-                      {tickets.length === 0 ? (
-                        <div className="py-12 text-center">
-                          <MessageSquare className="h-12 w-12 text-slate-200 mx-auto mb-3" />
-                          <span className="text-xs font-bold text-slate-500">هیچ تیکتی ثبت نشده است.</span>
-                        </div>
-                      ) : tickets.map((tkt) => (
-                        <div key={tkt.id} onClick={async () => {
-                          setSelectedTicket(tkt);
-                          try {
-                            const fresh = await ticketApi.getById(tkt.id);
-                            setSelectedTicket(fresh);
-                          } catch {
-                          }
-                        }} className="rounded-xl border border-slate-100 p-4 hover:border-orange-200 hover:bg-orange-50/5 cursor-pointer flex items-center justify-between transition-all">
-                          <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                              <MessageSquare className="h-5 w-5" />
-                            </div>
-                            <div>
-                              <span className="text-xs font-bold text-slate-800 block">{tkt.subject}</span>
-                              <span className="text-[10px] text-slate-400 font-semibold block mt-1">{tkt.priority_label || tkt.priority}</span>
-                            </div>
-                          </div>
-                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${
-                            tkt.status === 'answered' ? 'bg-blue-50 text-blue-600 border-blue-200' :
-                            tkt.status === 'waiting_for_user' ? 'bg-amber-50 text-amber-600 border-amber-200' :
-                            tkt.status === 'closed' ? 'bg-slate-50 text-slate-500 border-slate-200' :
-                            'bg-orange-50 text-orange-600 border-orange-200'
-                          }`}>
-                            {tkt.status_label || tkt.status}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  <button onClick={() => setSelectedTicket(null)} className="flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-orange-600 self-start transition-colors">
-                    <ArrowLeft className="h-4 w-4" />
-                    <span>بازگشت</span>
-                  </button>
-
-                  <div className="border-b border-slate-100 pb-3 mt-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <h3 className="text-xs font-black text-slate-800">{selectedTicket.subject}</h3>
-                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${
-                        selectedTicket.status === 'answered' ? 'bg-blue-50 text-blue-600 border-blue-200' :
-                        selectedTicket.status === 'waiting_for_user' ? 'bg-amber-50 text-amber-600 border-amber-200' :
-                        selectedTicket.status === 'closed' ? 'bg-slate-50 text-slate-500 border-slate-200' :
-                        'bg-orange-50 text-orange-600 border-orange-200'
-                      }`}>
-                        {selectedTicket.status_label || selectedTicket.status}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-400 mt-1">{selectedTicket.priority_label || selectedTicket.priority}</p>
-                  </div>
-
-                  <div className="flex flex-col gap-5 max-h-[400px] overflow-y-auto p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                    {selectedTicket.messages.map((m) => {
-                      const isCustomer = !m.is_admin;
-                      const senderName = isCustomer
-                        ? (selectedTicket.user ? `${selectedTicket.user.first_name} ${selectedTicket.user.last_name}` : 'شما')
-                        : 'پشتیبان';
-                      const senderRole = isCustomer ? 'کاربر' : 'ادمین';
-                      const senderInitial = senderName.charAt(0);
-                      return (
-                        <div key={m.id} className={`flex flex-col max-w-[85%] ${isCustomer ? 'self-start' : 'self-end'}`}>
-                          <div className={`flex items-center gap-2 mb-1.5 ${isCustomer ? 'flex-row' : 'flex-row-reverse'}`}>
-                            <div className={`h-8 w-8 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ring-2 ring-white ${
-                              isCustomer ? 'bg-orange-100 text-orange-700' : 'bg-purple-100 text-purple-700'
-                            }`}>
-                              {senderInitial}
-                            </div>
-                            <div className={`flex flex-col ${isCustomer ? 'items-start' : 'items-end'}`}>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] font-bold text-slate-800">{senderName}</span>
-                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                                  isCustomer ? 'bg-orange-100 text-orange-600' : 'bg-purple-100 text-purple-600'
-                                }`}>{senderRole}</span>
-                              </div>
-                              <span className="text-[9px] text-slate-400 font-medium mt-0.5">{m.created_at}</span>
-                            </div>
-                          </div>
-                          <div className={`p-3.5 rounded-2xl text-xs leading-relaxed font-medium ${
-                            isCustomer
-                              ? 'bg-orange-500 text-white rounded-br-md shadow-sm'
-                              : 'bg-white text-slate-700 rounded-bl-md border border-slate-200 shadow-sm'
-                          }`}>
-                            <p className="whitespace-pre-wrap">{m.message}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <form onSubmit={handleSendChatMessage} className="flex gap-2.5 mt-2">
-                    <input
-                      id="chat-input"
-                      type="text"
-                      placeholder="پیام خود را بنویسید..."
-                      value={chatMessage}
-                      onChange={(e) => setChatMessage(e.target.value)}
-                      className="flex-1 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-semibold"
-                    />
-                    <button type="submit" disabled={isSendingMsg || !chatMessage.trim()}
-                      className="rounded-xl bg-slate-900 px-5 py-3 text-white hover:bg-orange-600 disabled:bg-slate-300 transition-colors cursor-pointer flex items-center justify-center shrink-0">
-                      <Send className="h-4.5 w-4.5" />
-                    </button>
-                  </form>
-                </div>
-              )}
-            </div>
+            <TicketsTab
+              tickets={tickets}
+              selectedTicket={selectedTicket}
+              setSelectedTicket={setSelectedTicket}
+              isCreating={isCreatingTicket}
+              setIsCreating={setIsCreatingTicket}
+              ticketSubject={ticketSubject}
+              setTicketSubject={setTicketSubject}
+              ticketDescription={ticketDescription}
+              setTicketDescription={setTicketDescription}
+              ticketPriority={ticketPriority}
+              setTicketPriority={setTicketPriority}
+              chatMessage={chatMessage}
+              setChatMessage={setChatMessage}
+              isSendingMsg={isSendingMsg}
+              formError={formError}
+              onCreate={handleCreateTicket}
+              onSendMessage={handleSendChatMessage}
+            />
           )}
 
           {activeSubTab === 'activations' && (
-            <div className="flex flex-col gap-6">
-              <h2 className="text-sm font-bold text-slate-900 border-b border-slate-50 pb-3">فعال‌سازی و گارانتی‌ها</h2>
-              {activations.length === 0 ? (
-                <div className="py-16 text-center">
-                  <ShieldCheck className="h-12 w-12 text-slate-200 mx-auto mb-3" />
-                  <span className="text-xs font-bold text-slate-500">هیچ گارانتی فعالی ثبت نشده است.</span>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {activations.map((act) => (
-                    <div key={act.id} className="rounded-2xl border border-slate-100 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-50/30">
-                      <div className="flex items-center gap-3.5">
-                        <div className={`p-3 rounded-xl ${act.status === 'approved' || act.status === 'completed' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
-                          <Activity className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <span className="text-[9px] font-bold text-orange-600 block bg-orange-50/40 px-2 py-0.5 rounded-md w-max mb-1">{act.status_label}</span>
-                          <h4 className="text-xs font-bold text-slate-800">محصول #{(act.product_id || '')}</h4>
-                          <div className="flex items-center gap-4 text-[10px] text-slate-400 mt-1.5 font-semibold">
-                            <span>وضعیت: {act.status_label}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
-                        {act.status === 'approved' || act.status === 'completed' ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            فعال
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-600 bg-amber-50 px-3 py-1 rounded-full border border-amber-100">
-                            <Clock className="h-3.5 w-3.5" />
-                            {act.status_label}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ActivationsTab activations={activations} />
           )}
-
         </div>
       </div>
 
+      {/* Repair detail modal */}
       {showRepairModal && selectedRepair && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" onClick={() => setShowRepairModal(false)}>
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4 sticky top-0 bg-white z-10">
-              <div>
-                <h3 className="text-sm font-black text-slate-900">جزئیات درخواست تعمیر #{selectedRepair.id}</h3>
-                <p className="mt-1 text-[11px] text-slate-500">{selectedRepair.device_model}</p>
-              </div>
-              <button onClick={() => setShowRepairModal(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors">
-                <X className="h-4.5 w-4.5" />
-              </button>
-            </div>
-            <div className="px-6 py-6 space-y-5">
-              {repairDetailLoading && (
-                <div className="flex items-center justify-center py-4">
-                  <div className="h-5 w-5 rounded-full border-2 border-orange-500 border-t-transparent animate-spin" />
-                  <span className="mr-2 text-[10px] font-bold text-slate-500">بروزرسانی اطلاعات...</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between">
-                {(() => {
-                  const s = REPAIR_STATUS_STYLES[selectedRepair.status] || REPAIR_STATUS_STYLES.submitted;
-                  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold border ${s.bg} ${s.text} ${s.border}`}>{selectedRepair.status_label}</span>;
-                })()}
-                <span className="text-[10px] text-slate-400 font-bold">{formatRepairDate(selectedRepair.created_at)}</span>
-              </div>
+        <RepairModal
+          repair={selectedRepair}
+          loading={repairDetailLoading}
+          onClose={() => setShowRepairModal(false)}
+          onConfirm={handleConfirmRepair}
+        />
+      )}
+    </div>
+  );
+}
 
-              <div className="rounded-2xl border border-slate-100 bg-gradient-to-br from-slate-50 to-white p-4">
-                <div className="flex items-center gap-1 overflow-x-auto pb-1">
-                  {REPAIR_TIMELINE.map((status, idx) => {
-                    const currentIdx = REPAIR_TIMELINE.indexOf(selectedRepair.status as RepairStatus);
-                    const isCompleted = idx <= currentIdx && selectedRepair.status !== 'cancelled';
-                    return (
-                      <React.Fragment key={status}>
-                        <div className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[9px] font-bold whitespace-nowrap shrink-0 ${
-                          isCompleted ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-slate-100 text-slate-400'
-                        }`}>
-                          {isCompleted ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                          <span>{REPAIR_STATUS_LABELS[status]}</span>
-                        </div>
-                        {idx < REPAIR_TIMELINE.length - 1 && (
-                          <div className={`h-px w-4 shrink-0 ${isCompleted ? 'bg-emerald-300' : 'bg-slate-200'}`} />
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
-              </div>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Sub-components
+   ═══════════════════════════════════════════════════════════════════════════ */
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-slate-100 p-3.5 bg-slate-50/50">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">مدل دستگاه</span>
-                  <p className="mt-1 text-xs font-bold text-slate-800">{selectedRepair.device_model}</p>
-                </div>
-                <div className="rounded-xl border border-slate-100 p-3.5 bg-slate-50/50">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">سریال نامبر</span>
-                  <p className="mt-1 text-xs font-bold text-slate-800">{selectedRepair.serial_number || '—'}</p>
-                </div>
-              </div>
+function AlertBanner({ type, message }: { type: 'error' | 'success'; message: string }) {
+  const styles =
+    type === 'error'
+      ? 'border-red-100 bg-red-50 text-red-600'
+      : 'border-emerald-100 bg-emerald-50 text-emerald-700';
+  return (
+    <div className={`mb-4 rounded-xl border p-3 text-xs font-bold ${styles}`}>
+      {message}
+    </div>
+  );
+}
 
-              <div className="rounded-xl border border-slate-100 p-3.5">
-                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">شرح خرابی</span>
-                <p className="mt-1 text-xs text-slate-600 leading-relaxed font-medium">{selectedRepair.description}</p>
-              </div>
+function NavItem({
+  active,
+  icon,
+  label,
+  badge,
+  onClick,
+}: {
+  active: boolean;
+  icon: React.ReactNode;
+  label: string;
+  badge?: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-2.5 rounded-xl px-4 py-3 text-right text-xs font-bold transition-colors ${
+        active
+          ? 'bg-orange-50 text-orange-600'
+          : 'text-slate-600 hover:bg-slate-50'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+      {badge != null && badge > 0 && (
+        <span className="mr-auto rounded-full bg-orange-600 px-2 py-0.5 text-[9px] font-extrabold text-white">
+          {badge}
+        </span>
+      )}
+    </button>
+  );
+}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-slate-100 p-3.5">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                    <MapPin className="h-3 w-3" /> نحوه تحویل
+function EmptyState({
+  icon,
+  message,
+  action,
+}: {
+  icon: React.ReactNode;
+  message: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="py-16 text-center">
+      <div className="mx-auto mb-3 text-slate-200">{icon}</div>
+      <span className="text-xs font-bold text-slate-500">{message}</span>
+      {action}
+    </div>
+  );
+}
+
+/* ── Profile ──────────────────────────────────────────────────────────────── */
+
+function ProfileTab({
+  profile,
+  isEditing,
+  setIsEditing,
+  editFirstName,
+  setEditFirstName,
+  editLastName,
+  setEditLastName,
+  editEmail,
+  setEditEmail,
+  saveSuccess,
+  formError,
+  onSave,
+}: {
+  profile: UserProfile;
+  isEditing: boolean;
+  setIsEditing: (v: boolean) => void;
+  editFirstName: string;
+  setEditFirstName: (v: string) => void;
+  editLastName: string;
+  setEditLastName: (v: string) => void;
+  editEmail: string;
+  setEditEmail: (v: string) => void;
+  saveSuccess: boolean;
+  formError: string | null;
+  onSave: (e: React.FormEvent) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between border-b border-slate-50 pb-3">
+        <h2 className="text-sm font-extrabold text-slate-950">اطلاعات هویتی</h2>
+        {!isEditing && (
+          <button
+            onClick={() => setIsEditing(true)}
+            className="flex cursor-pointer items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700"
+          >
+            <Edit3 className="h-4 w-4" />
+            ویرایش
+          </button>
+        )}
+      </div>
+
+      {saveSuccess && <AlertBanner type="success" message="تغییرات ذخیره شد." />}
+      {formError && <AlertBanner type="error" message={formError} />}
+
+      {isEditing ? (
+        <form onSubmit={onSave} className="flex flex-col gap-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="نام">
+              <input
+                type="text"
+                value={editFirstName}
+                onChange={(e) => setEditFirstName(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="نام خانوادگی">
+              <input
+                type="text"
+                value={editLastName}
+                onChange={(e) => setEditLastName(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+          <Field label="ایمیل">
+            <input
+              type="email"
+              value={editEmail}
+              onChange={(e) => setEditEmail(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <div className="mt-2 flex gap-3">
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50"
+            >
+              انصراف
+            </button>
+            <button
+              type="submit"
+              className="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-orange-600"
+            >
+              ذخیره
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="mt-1 grid grid-cols-1 gap-6 text-xs sm:grid-cols-2">
+          <InfoCell label="نام و نام خانوادگی" value={`${profile.first_name} ${profile.last_name}`} />
+          <InfoCell label="تلفن همراه" value={profile.mobile} />
+          <InfoCell label="ایمیل" value={profile.email || 'ثبت نشده'} />
+          <InfoCell label="نقش کاربری" value={profile.role_label} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-xs font-bold text-slate-700">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function InfoCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="font-bold text-slate-400">{label}</span>
+      <span className="font-extrabold text-slate-800">{value}</span>
+    </div>
+  );
+}
+
+/* ── Orders ───────────────────────────────────────────────────────────────── */
+
+function OrdersTab({ orders }: { orders: Order[] }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <h2 className="border-b border-slate-50 pb-3 text-sm font-extrabold text-slate-950">
+        سفارشات شما
+      </h2>
+
+      {orders.length === 0 ? (
+        <EmptyState
+          icon={<ShoppingBag className="mx-auto h-12 w-12" />}
+          message="هیچ سفارشی ثبت نشده است."
+        />
+      ) : (
+        <div className="flex flex-col gap-5">
+          {orders.map((order) => (
+            <div
+              key={order.id}
+              className="flex flex-col gap-4 rounded-2xl border border-slate-100 p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-50 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-800">
+                    {order.order_number}
                   </span>
-                  <p className="mt-1 text-xs font-bold text-slate-800">
-                    {DELIVERY_METHOD_LABELS[selectedRepair.delivery_method]?.label || selectedRepair.delivery_method}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-100 p-3.5">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">آدرس</span>
-                  <p className="mt-1 text-xs text-slate-600 font-medium">{selectedRepair.delivery_address || '—'}</p>
-                </div>
-              </div>
-
-              {selectedRepair.delivery_notes && (
-                <div className="rounded-xl border border-slate-100 p-3.5">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">یادداشت تحویل</span>
-                  <p className="mt-1 text-xs text-slate-600 font-medium">{selectedRepair.delivery_notes}</p>
-                </div>
-              )}
-
-              {selectedRepair.attachments && selectedRepair.attachments.length > 0 && (
-                <div className="rounded-xl border border-slate-100 p-3.5">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                    فایل‌های پیوست ({selectedRepair.attachments.length})
+                  <span className="text-[10px] font-bold text-slate-400">
+                    {order.created_at}
                   </span>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {selectedRepair.attachments.map(att => {
-                      const isImage = att.file_type?.startsWith('image/');
-                      const fileUrl = resolveImageUrl(att.file_path);
-                      return (
-                        <a key={att.id} href={fileUrl} target="_blank" rel="noopener noreferrer"
-                          className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 transition-colors">
-                          {isImage ? <ImageIcon className="h-3.5 w-3.5 text-blue-500" /> : <FileIcon className="h-3.5 w-3.5 text-orange-500" />}
-                          <span>مشاهده فایل</span>
-                          <Download className="h-3 w-3 text-slate-400" />
-                        </a>
-                      );
-                    })}
-                  </div>
                 </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-amber-100 p-3.5 bg-amber-50/30">
-                  <span className="text-[9px] font-bold text-amber-600 uppercase tracking-wider">هزینه تخمینی</span>
-                  <p className="mt-1 text-sm font-black text-amber-700">{formatRepairPrice(selectedRepair.estimated_cost)}</p>
-                </div>
-                <div className="rounded-xl border border-emerald-100 p-3.5 bg-emerald-50/30">
-                  <span className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider">هزینه نهایی</span>
-                  <p className="mt-1 text-sm font-black text-emerald-700">{formatRepairPrice(selectedRepair.final_cost)}</p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-slate-100 p-3.5 flex items-center justify-between">
-                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">تایید کاربر</span>
-                <span className={`text-xs font-bold ${selectedRepair.user_confirmed ? 'text-emerald-600' : 'text-amber-600'}`}>
-                  {selectedRepair.user_confirmed ? 'تایید شده' : 'در انتظار تایید'}
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                    order.status === 'completed'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-amber-200 bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  {order.status_label}
                 </span>
               </div>
 
-              {selectedRepair.status === 'quoted' && !selectedRepair.user_confirmed && (
-                <button
-                  onClick={() => handleConfirmRepair(selectedRepair.id)}
-                  className="w-full rounded-xl bg-gradient-to-l from-emerald-600 to-emerald-500 py-3.5 text-xs font-bold text-white hover:from-emerald-500 hover:to-emerald-400 transition-all shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2"
-                >
-                  <CheckCircle2 className="h-4.5 w-4.5" />
-                  تایید هزینه و شروع تعمیرات
-                </button>
-              )}
+              <div className="flex flex-col gap-3">
+                {order.items.map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-600">
+                      {item.product_name} (×{item.quantity})
+                    </span>
+                    <span className="font-bold text-slate-800">
+                      {parseInt(item.total_price, 10).toLocaleString('fa-IR')} ریال
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-50 pt-3.5 text-xs">
+                <span className="font-bold text-slate-400">مجموع:</span>
+                <span className="font-black text-orange-600">
+                  {parseInt(order.total_amount, 10).toLocaleString('fa-IR')} ریال
+                </span>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       )}
+    </div>
+  );
+}
 
+/* ── Repairs ──────────────────────────────────────────────────────────────── */
+
+function RepairsTab({
+  repairs,
+  onNavigate,
+  onOpenDetail,
+}: {
+  repairs: RepairRequest[];
+  onNavigate: (view: string) => void;
+  onOpenDetail: (req: RepairRequest) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between border-b border-slate-50 pb-3">
+        <h2 className="text-sm font-extrabold text-slate-950">تعمیرات</h2>
+        <button
+          onClick={() => onNavigate('repairs')}
+          className="flex cursor-pointer items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700"
+        >
+          <Plus className="h-4 w-4" />
+          ثبت درخواست جدید
+        </button>
+      </div>
+
+      {repairs.length === 0 ? (
+        <EmptyState
+          icon={<Wrench className="mx-auto h-12 w-12" />}
+          message="هیچ درخواست تعمیری ثبت نشده است."
+          action={
+            <button
+              onClick={() => onNavigate('repairs')}
+              className="mx-auto mt-3 block text-xs font-bold text-orange-600 hover:text-orange-700"
+            >
+              ثبت اولین درخواست
+            </button>
+          }
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {repairs.map((req) => {
+            const s = REPAIR_STATUS_STYLES[req.status] || REPAIR_STATUS_STYLES.submitted;
+            return (
+              <div
+                key={req.id}
+                className="flex flex-col gap-3.5 rounded-2xl border border-slate-100 p-5 transition-all hover:border-slate-200"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-md bg-slate-50 px-2 py-0.5 text-xs font-extrabold text-slate-800">
+                      #{req.id}
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold ${s.bg} ${s.text} ${s.border}`}
+                    >
+                      {req.status_label}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-400">
+                    {formatDate(req.created_at)}
+                  </span>
+                </div>
+
+                <div className="text-xs font-bold text-slate-700">{req.device_model}</div>
+                <div className="line-clamp-2 text-[11px] leading-relaxed text-slate-500">
+                  {req.description}
+                </div>
+
+                <div className="flex flex-wrap gap-2 border-t border-slate-50 pt-2">
+                  <span className="flex items-center gap-1 rounded-md bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                    <MapPin className="h-3 w-3" />
+                    {DELIVERY_METHOD_LABELS[req.delivery_method]?.label ||
+                      req.delivery_method}
+                  </span>
+                  {req.estimated_cost && (
+                    <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600">
+                      تخمینی: {formatPrice(req.estimated_cost)}
+                    </span>
+                  )}
+                  {req.final_cost && (
+                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                      نهایی: {formatPrice(req.final_cost)}
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => onOpenDetail(req)}
+                  className="flex cursor-pointer items-center gap-1.5 self-start rounded-xl border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-600 transition-colors hover:border-orange-300 hover:text-orange-700"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  مشاهده جزئیات
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Tickets ──────────────────────────────────────────────────────────────── */
+
+function TicketsTab({
+  tickets,
+  selectedTicket,
+  setSelectedTicket,
+  isCreating,
+  setIsCreating,
+  ticketSubject,
+  setTicketSubject,
+  ticketDescription,
+  setTicketDescription,
+  ticketPriority,
+  setTicketPriority,
+  chatMessage,
+  setChatMessage,
+  isSendingMsg,
+  formError,
+  onCreate,
+  onSendMessage,
+}: {
+  tickets: SupportTicket[];
+  selectedTicket: SupportTicket | null;
+  setSelectedTicket: (t: SupportTicket | null) => void;
+  isCreating: boolean;
+  setIsCreating: (v: boolean) => void;
+  ticketSubject: string;
+  setTicketSubject: (v: string) => void;
+  ticketDescription: string;
+  setTicketDescription: (v: string) => void;
+  ticketPriority: TicketPriority;
+  setTicketPriority: (v: TicketPriority) => void;
+  chatMessage: string;
+  setChatMessage: (v: string) => void;
+  isSendingMsg: boolean;
+  formError: string | null;
+  onCreate: (e: React.FormEvent) => void;
+  onSendMessage: (e: React.FormEvent) => void;
+}) {
+  if (selectedTicket) {
+    return (
+      <TicketChat
+        ticket={selectedTicket}
+        chatMessage={chatMessage}
+        setChatMessage={setChatMessage}
+        isSendingMsg={isSendingMsg}
+        onBack={() => setSelectedTicket(null)}
+        onSend={onSendMessage}
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between border-b border-slate-50 pb-3">
+        <h2 className="text-sm font-extrabold text-slate-950">تیکت‌های پشتیبانی</h2>
+        {!isCreating && (
+          <button
+            onClick={() => setIsCreating(true)}
+            className="flex cursor-pointer items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700"
+          >
+            <Plus className="h-4 w-4" />
+            تیکت جدید
+          </button>
+        )}
+      </div>
+
+      {formError && <AlertBanner type="error" message={formError} />}
+
+      {isCreating ? (
+        <form onSubmit={onCreate} className="flex flex-col gap-4">
+          <Field label="موضوع">
+            <input
+              type="text"
+              value={ticketSubject}
+              onChange={(e) => setTicketSubject(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="شرح">
+            <textarea
+              rows={4}
+              value={ticketDescription}
+              onChange={(e) => setTicketDescription(e.target.value)}
+              className={`${inputClass} leading-relaxed`}
+            />
+          </Field>
+          <Field label="اولویت">
+            <select
+              value={ticketPriority}
+              onChange={(e) => setTicketPriority(e.target.value as TicketPriority)}
+              className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs font-bold outline-none focus:border-orange-500"
+            >
+              <option value="low">کم</option>
+              <option value="normal">متوسط</option>
+              <option value="high">بالا</option>
+              <option value="urgent">فوری</option>
+            </select>
+          </Field>
+          <div className="mt-1 flex gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCreating(false)}
+              className="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50"
+            >
+              انصراف
+            </button>
+            <button
+              type="submit"
+              className="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-orange-600"
+            >
+              ثبت تیکت
+            </button>
+          </div>
+        </form>
+      ) : tickets.length === 0 ? (
+        <EmptyState
+          icon={<MessageSquare className="mx-auto h-12 w-12" />}
+          message="هیچ تیکتی ثبت نشده است."
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {tickets.map((tkt) => (
+            <div
+              key={tkt.id}
+              onClick={async () => {
+                setSelectedTicket(tkt);
+                try {
+                  const fresh = await ticketApi.getById(tkt.id);
+                  setSelectedTicket(fresh);
+                } catch {
+                  /* keep list data */
+                }
+              }}
+              className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-100 p-4 transition-all hover:border-orange-200 hover:bg-orange-50/5"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+                  <MessageSquare className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="block text-xs font-bold text-slate-800">
+                    {tkt.subject}
+                  </span>
+                  <span className="mt-1 block text-[10px] font-semibold text-slate-400">
+                    {tkt.priority_label || tkt.priority}
+                  </span>
+                </div>
+              </div>
+              <span
+                className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${ticketStatusClass(tkt.status)}`}
+              >
+                {tkt.status_label || tkt.status}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TicketChat({
+  ticket,
+  chatMessage,
+  setChatMessage,
+  isSendingMsg,
+  onBack,
+  onSend,
+}: {
+  ticket: SupportTicket;
+  chatMessage: string;
+  setChatMessage: (v: string) => void;
+  isSendingMsg: boolean;
+  onBack: () => void;
+  onSend: (e: React.FormEvent) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <button
+        onClick={onBack}
+        className="flex items-center gap-1 self-start text-xs font-bold text-slate-500 transition-colors hover:text-orange-600"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        <span>بازگشت</span>
+      </button>
+
+      <div className="mt-2 border-b border-slate-100 pb-3">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-xs font-black text-slate-800">{ticket.subject}</h3>
+          <span
+            className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${ticketStatusClass(ticket.status)}`}
+          >
+            {ticket.status_label || ticket.status}
+          </span>
+        </div>
+        <p className="mt-1 text-[10px] text-slate-400">
+          {ticket.priority_label || ticket.priority}
+        </p>
+      </div>
+
+      <div className="flex max-h-[400px] flex-col gap-5 overflow-y-auto rounded-2xl border border-slate-100 bg-slate-50 p-4">
+        {ticket.messages.map((m) => {
+          const isCustomer = !m.is_admin;
+          const senderName = isCustomer
+            ? ticket.user
+              ? `${ticket.user.first_name} ${ticket.user.last_name}`
+              : 'شما'
+            : 'پشتیبان';
+          const senderRole = isCustomer ? 'کاربر' : 'ادمین';
+
+          return (
+            <div
+              key={m.id}
+              className={`flex max-w-[85%] flex-col ${isCustomer ? 'self-start' : 'self-end'}`}
+            >
+              <div
+                className={`mb-1.5 flex items-center gap-2 ${isCustomer ? 'flex-row' : 'flex-row-reverse'}`}
+              >
+                <div
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-2 ring-white ${
+                    isCustomer
+                      ? 'bg-orange-100 text-orange-700'
+                      : 'bg-purple-100 text-purple-700'
+                  }`}
+                >
+                  {senderName.charAt(0)}
+                </div>
+                <div className={`flex flex-col ${isCustomer ? 'items-start' : 'items-end'}`}>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-bold text-slate-800">
+                      {senderName}
+                    </span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                        isCustomer
+                          ? 'bg-orange-100 text-orange-600'
+                          : 'bg-purple-100 text-purple-600'
+                      }`}
+                    >
+                      {senderRole}
+                    </span>
+                  </div>
+                  <span className="mt-0.5 text-[9px] font-medium text-slate-400">
+                    {m.created_at}
+                  </span>
+                </div>
+              </div>
+              <div
+                className={`rounded-2xl p-3.5 text-xs font-medium leading-relaxed ${
+                  isCustomer
+                    ? 'rounded-br-md bg-orange-500 text-white shadow-sm'
+                    : 'rounded-bl-md border border-slate-200 bg-white text-slate-700 shadow-sm'
+                }`}
+              >
+                <p className="whitespace-pre-wrap">{m.message}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <form onSubmit={onSend} className="mt-2 flex gap-2.5">
+        <input
+          type="text"
+          placeholder="پیام خود را بنویسید..."
+          value={chatMessage}
+          onChange={(e) => setChatMessage(e.target.value)}
+          className="flex-1 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-xs font-semibold outline-none transition-all focus:border-orange-500 focus:bg-white"
+        />
+        <button
+          type="submit"
+          disabled={isSendingMsg || !chatMessage.trim()}
+          className="flex shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-900 px-5 py-3 text-white transition-colors hover:bg-orange-600 disabled:bg-slate-300"
+        >
+          <Send className="h-4.5 w-4.5" />
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/* ── Activations ──────────────────────────────────────────────────────────── */
+
+function ActivationsTab({ activations }: { activations: Activation[] }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <h2 className="border-b border-slate-50 pb-3 text-sm font-bold text-slate-900">
+        فعال‌سازی و گارانتی‌ها
+      </h2>
+
+      {activations.length === 0 ? (
+        <EmptyState
+          icon={<ShieldCheck className="mx-auto h-12 w-12" />}
+          message="هیچ گارانتی فعالی ثبت نشده است."
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {activations.map((act) => {
+            const isActive =
+              act.status === 'approved' || act.status === 'completed';
+            return (
+              <div
+                key={act.id}
+                className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50/30 p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className={`rounded-xl p-3 ${
+                      isActive
+                        ? 'bg-emerald-50 text-emerald-600'
+                        : 'bg-amber-50 text-amber-600'
+                    }`}
+                  >
+                    <Activity className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="mb-1 block w-max rounded-md bg-orange-50/40 px-2 py-0.5 text-[9px] font-bold text-orange-600">
+                      {act.status_label}
+                    </span>
+                    <h4 className="text-xs font-bold text-slate-800">
+                      محصول #{act.product_id || ''}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
+                  {isActive ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[10px] font-extrabold text-emerald-600">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      فعال
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-[10px] font-extrabold text-amber-600">
+                      <Clock className="h-3.5 w-3.5" />
+                      {act.status_label}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Repair Modal ─────────────────────────────────────────────────────────── */
+
+function RepairModal({
+  repair,
+  loading,
+  onClose,
+  onConfirm,
+}: {
+  repair: RepairRequest;
+  loading: boolean;
+  onClose: () => void;
+  onConfirm: (id: number) => void;
+}) {
+  const s = REPAIR_STATUS_STYLES[repair.status] || REPAIR_STATUS_STYLES.submitted;
+  const currentIdx = REPAIR_TIMELINE.indexOf(repair.status as RepairStatus);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="sticky top-0 z-10 flex items-start justify-between border-b border-slate-100 bg-white px-6 py-4">
+          <div>
+            <h3 className="text-sm font-black text-slate-900">
+              جزئیات درخواست تعمیر #{repair.id}
+            </h3>
+            <p className="mt-1 text-[11px] text-slate-500">{repair.device_model}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="h-4.5 w-4.5" />
+          </button>
+        </div>
+
+        <div className="space-y-5 px-6 py-6">
+          {loading && (
+            <div className="flex items-center justify-center py-4">
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+              <span className="mr-2 text-[10px] font-bold text-slate-500">
+                بروزرسانی اطلاعات...
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between">
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold ${s.bg} ${s.text} ${s.border}`}
+            >
+              {repair.status_label}
+            </span>
+            <span className="text-[10px] font-bold text-slate-400">
+              {formatDate(repair.created_at)}
+            </span>
+          </div>
+
+          {/* Timeline */}
+          <div className="rounded-2xl border border-slate-100 bg-gradient-to-br from-slate-50 to-white p-4">
+            <div className="flex items-center gap-1 overflow-x-auto pb-1">
+              {REPAIR_TIMELINE.map((status, idx) => {
+                const isCompleted =
+                  idx <= currentIdx && repair.status !== 'cancelled';
+                return (
+                  <React.Fragment key={status}>
+                    <div
+                      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[9px] font-bold ${
+                        isCompleted
+                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-600'
+                          : 'bg-slate-100 text-slate-400'
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <CheckCircle2 className="h-3 w-3" />
+                      ) : (
+                        <Clock className="h-3 w-3" />
+                      )}
+                      <span>{REPAIR_STATUS_LABELS[status]}</span>
+                    </div>
+                    {idx < REPAIR_TIMELINE.length - 1 && (
+                      <div
+                        className={`h-px w-4 shrink-0 ${isCompleted ? 'bg-emerald-300' : 'bg-slate-200'}`}
+                      />
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Device info */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <DetailCard label="مدل دستگاه" value={repair.device_model} />
+            <DetailCard label="سریال نامبر" value={repair.serial_number || '—'} />
+          </div>
+
+          <DetailCard label="شرح خرابی" value={repair.description} muted />
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <DetailCard
+              label="نحوه تحویل"
+              value={
+                DELIVERY_METHOD_LABELS[repair.delivery_method]?.label ||
+                repair.delivery_method
+              }
+              icon={<MapPin className="h-3 w-3" />}
+            />
+            <DetailCard label="آدرس" value={repair.delivery_address || '—'} muted />
+          </div>
+
+          {repair.delivery_notes && (
+            <DetailCard label="یادداشت تحویل" value={repair.delivery_notes} muted />
+          )}
+
+          {/* Attachments */}
+          {repair.attachments && repair.attachments.length > 0 && (
+            <div className="rounded-xl border border-slate-100 p-3.5">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                فایل‌های پیوست ({repair.attachments.length})
+              </span>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {repair.attachments.map((att) => {
+                  const isImage = att.file_type?.startsWith('image/');
+                  const fileUrl = resolveImageUrl(att.file_path);
+                  return (
+                    <a
+                      key={att.id}
+                      href={fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-medium text-slate-600 transition-colors hover:bg-slate-100"
+                    >
+                      {isImage ? (
+                        <ImageIcon className="h-3.5 w-3.5 text-blue-500" />
+                      ) : (
+                        <FileIcon className="h-3.5 w-3.5 text-orange-500" />
+                      )}
+                      <span>مشاهده فایل</span>
+                      <Download className="h-3 w-3 text-slate-400" />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Costs */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-amber-100 bg-amber-50/30 p-3.5">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-amber-600">
+                هزینه تخمینی
+              </span>
+              <p className="mt-1 text-sm font-black text-amber-700">
+                {formatPrice(repair.estimated_cost)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-emerald-100 bg-emerald-50/30 p-3.5">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-600">
+                هزینه نهایی
+              </span>
+              <p className="mt-1 text-sm font-black text-emerald-700">
+                {formatPrice(repair.final_cost)}
+              </p>
+            </div>
+          </div>
+
+          {/* Confirmation */}
+          <div className="flex items-center justify-between rounded-xl border border-slate-100 p-3.5">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+              تایید کاربر
+            </span>
+            <span
+              className={`text-xs font-bold ${
+                repair.user_confirmed ? 'text-emerald-600' : 'text-amber-600'
+              }`}
+            >
+              {repair.user_confirmed ? 'تایید شده' : 'در انتظار تایید'}
+            </span>
+          </div>
+
+          {repair.status === 'quoted' && !repair.user_confirmed && (
+            <button
+              onClick={() => onConfirm(repair.id)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-emerald-600 to-emerald-500 py-3.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/10 transition-all hover:from-emerald-500 hover:to-emerald-400"
+            >
+              <CheckCircle2 className="h-4.5 w-4.5" />
+              تایید هزینه و شروع تعمیرات
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DetailCard({
+  label,
+  value,
+  muted,
+  icon,
+}: {
+  label: string;
+  value: string;
+  muted?: boolean;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`rounded-xl border border-slate-100 p-3.5 ${
+        muted ? '' : 'bg-slate-50/50'
+      }`}
+    >
+      <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+        {icon}
+        {label}
+      </span>
+      <p
+        className={`mt-1 text-xs font-bold leading-relaxed ${
+          muted ? 'font-medium text-slate-600' : 'text-slate-800'
+        }`}
+      >
+        {value}
+      </p>
     </div>
   );
 }

@@ -157,12 +157,6 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
                       transition={{ duration: 0.6, delay: 0.15 }}
                       className="max-w-2xl"
                     >
-                      <span className="inline-block mb-3 text-[10px] font-bold text-orange-300 bg-orange-500/15 border border-orange-400/30 backdrop-blur-sm rounded-full px-3 py-1 tracking-wide">
-                        پیشنهاد ویژه
-                      </span>
-                      <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold text-white leading-snug drop-shadow-sm">
-                        {banners[currentSlide].title}
-                      </h2>
                     </motion.div>
                   </div>
                 )}

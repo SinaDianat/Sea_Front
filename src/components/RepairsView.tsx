@@ -283,7 +283,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
     const isImage = file.type.startsWith('image/');
     return (
       <div key={index} className="relative group">
-        <div className="h-20 w-20 rounded-xl border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center">
+        <div className="h-20 w-20 rounded-xl border border-slate-200 overflow-hidden bg-gradient-to-b from-slate-50 to-slate-100/50 flex items-center justify-center shadow-sm">
           {isImage ? (
             <img src={url} alt={file.name} className="h-full w-full object-cover" onLoad={() => URL.revokeObjectURL(url)} />
           ) : (
@@ -296,7 +296,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
         <button
           type="button"
           onClick={() => removeAttachment(index)}
-          className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors shadow-sm"
+          className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 hover:scale-110 transition-all shadow-sm"
         >
           <X className="h-3 w-3" />
         </button>
@@ -315,7 +315,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" onClick={() => setShowDetailsModal(false)}>
         <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl" onClick={e => e.stopPropagation()}>
-          <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4 sticky top-0 bg-white z-10">
+          <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4 sticky top-0 bg-white/95 backdrop-blur-sm z-10">
             <div>
               <h3 className="text-sm font-black text-slate-900">جزئیات درخواست تعمیر #{selectedRepair.id}</h3>
               <p className="mt-1 text-[11px] text-slate-500">{selectedRepair.device_model}</p>
@@ -343,7 +343,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                   const isCompleted = idx <= currentIdx && !isCancelled;
                   return (
                     <React.Fragment key={status}>
-                      <div className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[9px] font-bold whitespace-nowrap shrink-0 ${
+                      <div className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[9px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                         isCancelled && status !== 'cancelled' ? 'bg-slate-100 text-slate-400' :
                         isCompleted ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-slate-100 text-slate-400'
                       }`}>
@@ -408,7 +408,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                     const fileUrl = resolveImageUrl(att.file_path);
                     return (
                       <a key={att.id} href={fileUrl} target="_blank" rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                        className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 hover:border-orange-200 transition-colors">
                         {isImage ? <ImageIcon className="h-3.5 w-3.5 text-blue-500" /> : <File className="h-3.5 w-3.5 text-orange-500" />}
                         <span>مشاهده فایل</span>
                         <Download className="h-3 w-3 text-slate-400" />
@@ -420,11 +420,11 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-xl border border-amber-100 p-3.5 bg-amber-50/30">
+              <div className="rounded-xl border border-amber-100 p-3.5 bg-gradient-to-br from-amber-50/60 to-amber-50/20">
                 <span className="text-[9px] font-bold text-amber-600 uppercase tracking-wider">هزینه تخمینی</span>
                 <p className="mt-1 text-sm font-black text-amber-700">{formatPrice(selectedRepair.estimated_cost)}</p>
               </div>
-              <div className="rounded-xl border border-emerald-100 p-3.5 bg-emerald-50/30">
+              <div className="rounded-xl border border-emerald-100 p-3.5 bg-gradient-to-br from-emerald-50/60 to-emerald-50/20">
                 <span className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider">هزینه نهایی</span>
                 <p className="mt-1 text-sm font-black text-emerald-700">{formatPrice(selectedRepair.final_cost)}</p>
               </div>
@@ -447,7 +447,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
             {selectedRepair.status === 'quoted' && !selectedRepair.user_confirmed && isAuthenticated && (
               <button
                 onClick={() => handleConfirmRepair(selectedRepair.id)}
-                className="w-full rounded-xl bg-gradient-to-l from-emerald-600 to-emerald-500 py-3.5 text-xs font-bold text-white hover:from-emerald-500 hover:to-emerald-400 transition-all shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2"
+                className="w-full rounded-xl bg-gradient-to-l from-emerald-600 to-emerald-500 py-3.5 text-xs font-bold text-white hover:shadow-lg hover:shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="h-4.5 w-4.5" />
                 تایید هزینه و شروع تعمیرات
@@ -460,13 +460,13 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
   };
 
   return (
-    <div className="pb-16 animate-fade-in">
+    <div className="pb-16">
 
       {showSuccess && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" onClick={() => setShowSuccess(false)}>
           <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl p-8 text-center" onClick={e => e.stopPropagation()}>
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100">
-              <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-500/25">
+              <CheckCircle2 className="h-8 w-8 text-white" />
             </div>
             <h3 className="text-base font-black text-slate-900">درخواست تعمیر ثبت شد</h3>
             <p className="mt-3 text-xs text-slate-500 leading-relaxed font-medium">
@@ -498,33 +498,35 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
         </div>
       )}
 
-      <div className="mb-8 rounded-3xl bg-gradient-to-br from-slate-900 to-slate-800 text-white p-8 sm:p-12 text-right relative overflow-hidden shadow-sm">
-        <div className="absolute top-0 left-0 w-full h-full opacity-10 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-orange-500 to-transparent pointer-events-none" />
+      <div className="mb-8 rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-8 sm:p-12 text-right relative overflow-hidden shadow-xl shadow-slate-900/10">
+        <div className="absolute -top-20 -left-20 w-72 h-72 rounded-full bg-orange-500/15 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 right-10 w-52 h-52 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
         <div className="relative z-10">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-3 py-1 text-[10px] font-bold text-amber-400 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-[10px] font-bold text-amber-400 border border-amber-500/20">
             <Wrench className="h-3.5 w-3.5" />
             سامانه هوشمند تعمیرات
           </span>
-          <h1 className="text-xl sm:text-3xl font-black text-white mt-3">عیب‌یابی و تعمیرات تخصصی لوازم خانگی</h1>
+          <h1 className="text-xl sm:text-3xl font-black text-white mt-3 leading-snug">عیب‌یابی و تعمیرات تخصصی لوازم خانگی</h1>
           <p className="mt-2 text-xs text-slate-300 max-w-xl leading-relaxed font-medium">
             با ثبت درخواست، بهترین تکنسین تخصصی برند شما در محل عیب‌یابی کرده و با ضمانت کتبی ۱۲ ماهه تعمیرات را انجام می‌دهد.
           </p>
         </div>
       </div>
 
-      <div className="flex border-b border-slate-200 mb-8 max-w-md">
+      <div className="flex border-b border-slate-200 mb-8 max-w-md gap-1">
         <button
           onClick={() => { setActiveTab('book'); setErrorMsg(null); }}
-          className={`flex-1 text-center font-bold text-xs pb-3 transition-colors ${
-            activeTab === 'book' ? 'text-orange-600 border-b-2 border-orange-500' : 'text-slate-400 hover:text-slate-600'
+          className={`flex-1 text-center font-bold text-xs pb-3 transition-colors relative ${
+            activeTab === 'book' ? 'text-orange-600' : 'text-slate-400 hover:text-slate-600'
           }`}
         >
           ثبت درخواست جدید
+          {activeTab === 'book' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-l from-orange-600 to-amber-500 rounded-full" />}
         </button>
         <button
           onClick={() => { setActiveTab('history'); setErrorMsg(null); }}
-          className={`flex-1 text-center font-bold text-xs pb-3 transition-colors ${
-            activeTab === 'history' ? 'text-orange-600 border-b-2 border-orange-500' : 'text-slate-400 hover:text-slate-600'
+          className={`flex-1 text-center font-bold text-xs pb-3 transition-colors relative ${
+            activeTab === 'history' ? 'text-orange-600' : 'text-slate-400 hover:text-slate-600'
           }`}
         >
           پیگیری تعمیرات قبلی
@@ -533,12 +535,13 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
               {repairsPagination.total.toLocaleString('fa-IR')}
             </span>
           )}
+          {activeTab === 'history' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-l from-orange-600 to-amber-500 rounded-full" />}
         </button>
       </div>
 
       {activeTab === 'book' ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 rounded-2xl border border-slate-100 bg-white p-6 sm:p-8 flex flex-col gap-6 text-right shadow-sm">
+          <div className="lg:col-span-2 rounded-2xl border border-slate-100 bg-white p-6 sm:p-8 flex flex-col gap-6 text-right shadow-sm shadow-slate-100/50">
             <div>
               <h2 className="text-sm font-bold text-slate-900">فرم ثبت درخواست تعمیرات</h2>
               <p className="text-[11px] text-slate-400 mt-1">لطفا اطلاعات دستگاه و محل خود را با دقت وارد کنید.</p>
@@ -553,7 +556,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                     placeholder="مثال: WAW32660IR"
                     value={deviceModel}
                     onChange={e => setDeviceModel(e.target.value)}
-                    className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-medium"
+                    className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 transition-all font-medium"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -563,7 +566,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                     placeholder="در صورت وجود"
                     value={serialNumber}
                     onChange={e => setSerialNumber(e.target.value)}
-                    className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-medium"
+                    className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 transition-all font-medium"
                   />
                 </div>
               </div>
@@ -575,7 +578,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                   placeholder="مثال: آب گرم نمی‌شود، ارور E01 نمایش می‌دهد..."
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-medium leading-relaxed"
+                  className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 transition-all font-medium leading-relaxed"
                 />
               </div>
 
@@ -585,10 +588,10 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                   <div
                     onClick={() => setDeliveryMethod('IN_PERSON')}
                     className={`rounded-xl border-2 p-4 flex items-start gap-3 cursor-pointer transition-all ${
-                      deliveryMethod === 'IN_PERSON' ? 'border-orange-500 bg-orange-50/20' : 'border-slate-200 hover:border-slate-300'
+                      deliveryMethod === 'IN_PERSON' ? 'border-orange-500 bg-gradient-to-br from-orange-50/60 to-amber-50/30' : 'border-slate-200 hover:border-slate-300'
                     }`}
                   >
-                    <div className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] shrink-0 mt-0.5 ${
+                    <div className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] shrink-0 mt-0.5 transition-colors ${
                       deliveryMethod === 'IN_PERSON' ? 'bg-orange-600 text-white' : 'border border-slate-300'
                     }`}>
                       {deliveryMethod === 'IN_PERSON' && '✓'}
@@ -601,10 +604,10 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                   <div
                     onClick={() => setDeliveryMethod('PICKUP')}
                     className={`rounded-xl border-2 p-4 flex items-start gap-3 cursor-pointer transition-all ${
-                      deliveryMethod === 'PICKUP' ? 'border-orange-500 bg-orange-50/20' : 'border-slate-200 hover:border-slate-300'
+                      deliveryMethod === 'PICKUP' ? 'border-orange-500 bg-gradient-to-br from-orange-50/60 to-amber-50/30' : 'border-slate-200 hover:border-slate-300'
                     }`}
                   >
-                    <div className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] shrink-0 mt-0.5 ${
+                    <div className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] shrink-0 mt-0.5 transition-colors ${
                       deliveryMethod === 'PICKUP' ? 'bg-orange-600 text-white' : 'border border-slate-300'
                     }`}>
                       {deliveryMethod === 'PICKUP' && '✓'}
@@ -626,7 +629,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                     placeholder="نشانی کامل محل سکونت یا تحویل دستگاه..."
                     value={deliveryAddress}
                     onChange={e => setDeliveryAddress(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200/80 bg-slate-50 pr-9 pl-3 py-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-medium leading-relaxed"
+                    className="w-full rounded-xl border border-slate-200/80 bg-slate-50 pr-9 pl-3 py-3 text-xs outline-none focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 transition-all font-medium leading-relaxed"
                   />
                 </div>
               </div>
@@ -638,7 +641,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                   placeholder="توضیحات اضافی..."
                   value={deliveryNotes}
                   onChange={e => setDeliveryNotes(e.target.value)}
-                  className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-medium leading-relaxed"
+                  className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs outline-none focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 transition-all font-medium leading-relaxed"
                 />
               </div>
 
@@ -648,7 +651,9 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                   onClick={() => fileInputRef.current?.click()}
                   className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-orange-300 hover:bg-orange-50/20 transition-all"
                 >
-                  <Upload className="h-6 w-6 text-slate-400" />
+                  <div className="rounded-xl bg-white p-2.5 shadow-sm">
+                    <Upload className="h-5 w-5 text-orange-500" />
+                  </div>
                   <span className="text-xs font-bold text-slate-500">برای آپلود کلیک کنید</span>
                   <span className="text-[9px] text-slate-400">JPEG, PNG, WEBP, PDF</span>
                 </div>
@@ -671,7 +676,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full rounded-xl bg-gradient-to-l from-orange-600 to-amber-600 py-4 text-xs font-bold text-white hover:from-orange-500 hover:to-amber-500 disabled:from-slate-400 disabled:to-slate-400 transition-all shadow-lg shadow-orange-500/10 cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full rounded-xl bg-gradient-to-l from-orange-600 to-amber-600 py-4 text-xs font-bold text-white hover:shadow-lg hover:shadow-orange-500/25 disabled:from-slate-400 disabled:to-slate-400 disabled:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <>
@@ -685,9 +690,11 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
           </div>
 
           <div className="flex flex-col gap-6">
-            <div className="rounded-2xl bg-gradient-to-br from-amber-500/5 to-orange-500/5 border border-amber-500/10 p-6 flex flex-col gap-4 text-right">
+            <div className="rounded-2xl bg-gradient-to-br from-amber-500/8 to-orange-500/5 border border-amber-500/10 p-6 flex flex-col gap-4 text-right">
               <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-amber-600" />
+                <div className="rounded-lg bg-amber-500/10 p-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-amber-600" />
+                </div>
                 چرا ما؟
               </h3>
               <div className="space-y-3">
@@ -707,11 +714,15 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
 
             <div className="rounded-2xl bg-slate-50 border border-slate-100 p-6 text-right">
               <h3 className="text-xs font-bold text-slate-800 mb-3">راهنمای سریع</h3>
-              <div className="space-y-2.5 text-[11px] text-slate-500 leading-relaxed font-medium">
-                <p>۱. مدل دستگاه و مشکل آن را وارد کنید</p>
-                <p>۲. نحوه تحویل را انتخاب کنید</p>
-                <p>۳. تصاویر خرابی را آپلود کنید</p>
-                <p>۴. پس از ثبت، تیم پشتیبانی تماس می‌گیرد</p>
+              <div className="space-y-3 text-[11px] text-slate-500 leading-relaxed font-medium">
+                {['مدل دستگاه و مشکل آن را وارد کنید', 'نحوه تحویل را انتخاب کنید', 'تصاویر خرابی را آپلود کنید', 'پس از ثبت، تیم پشتیبانی تماس می‌گیرد'].map((step, idx) => (
+                  <div key={idx} className="flex items-start gap-2.5">
+                    <span className="shrink-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-orange-100 text-orange-600 text-[9px] font-black mt-0.5">
+                      {(idx + 1).toLocaleString('fa-IR')}
+                    </span>
+                    <span>{step}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -720,7 +731,9 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
         <div className="flex flex-col gap-6">
           {!isAuthenticated ? (
             <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm">
-              <Wrench className="h-12 w-12 text-slate-300 mx-auto mb-4" />
+              <div className="h-16 w-16 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto mb-4">
+                <Wrench className="h-8 w-8 text-slate-300" />
+              </div>
               <h3 className="text-sm font-bold text-slate-800">برای مشاهده تاریخچه تعمیرات وارد شوید</h3>
               <p className="text-xs text-slate-400 mt-2 font-medium">ابتدا باید وارد حساب کاربری خود شوید.</p>
               <button
@@ -732,7 +745,10 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
             </div>
           ) : loading ? (
             <div className="flex flex-col items-center justify-center p-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
-              <div className="h-10 w-10 rounded-full border-4 border-orange-500 border-t-transparent animate-spin mb-4" />
+              <div className="relative h-11 w-11 mb-4">
+                <div className="absolute inset-0 rounded-full border-4 border-orange-100" />
+                <div className="absolute inset-0 rounded-full border-4 border-orange-500 border-t-transparent animate-spin" />
+              </div>
               <span className="text-xs font-bold text-slate-500">در حال بارگذاری...</span>
             </div>
           ) : filteredRepairs.length === 0 ? (
@@ -754,13 +770,13 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                   placeholder="جستجو در درخواست‌ها..."
                   value={searchQuery}
                   onChange={e => { setSearchQuery(e.target.value); setRepairListPage(1); }}
-                  className="w-full rounded-xl border border-slate-200/80 bg-white pr-9 pl-4 py-3 text-xs outline-none focus:border-orange-500 focus:bg-white transition-all font-medium shadow-sm"
+                  className="w-full rounded-xl border border-slate-200/80 bg-white pr-9 pl-4 py-3 text-xs outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10 transition-all font-medium shadow-sm"
                 />
               </div>
 
               <div className="flex flex-col gap-4">
                 {filteredRepairs.map(req => (
-                  <div key={req.id} className="rounded-2xl border border-slate-100 bg-white p-5 flex flex-col gap-3.5 shadow-sm hover:border-slate-200 transition-all">
+                  <div key={req.id} className="rounded-2xl border border-slate-100 bg-white p-5 flex flex-col gap-3.5 shadow-sm hover:shadow-md hover:border-slate-200 transition-all">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <span className="text-xs font-black text-slate-800 bg-slate-50 px-2.5 py-1 rounded-lg">#{req.id}</span>
@@ -786,7 +802,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                             setDetailLoading(false);
                           }
                         }}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-700 hover:border-orange-300 hover:text-orange-700 flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-700 hover:border-orange-300 hover:text-orange-700 hover:bg-orange-50/30 flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                       >
                         <Eye className="h-3.5 w-3.5" /> جزئیات
                       </button>
@@ -818,14 +834,14 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                     <button
                       onClick={() => setRepairListPage(p => Math.max(1, p - 1))}
                       disabled={repairListPage <= 1}
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => setRepairListPage(p => Math.min(repairsPagination.last_page, p + 1))}
                       disabled={repairListPage >= repairsPagination.last_page}
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>

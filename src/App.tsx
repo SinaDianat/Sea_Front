@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, useNavigate, useLocation, useParams } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -12,8 +12,11 @@ import AdminView from './components/AdminView';
 import AboutView from './components/AboutView';
 import ContactView from './components/ContactView';
 import OrderSuccessView from './components/OrderSuccessView';
+import AuthModal from './components/AuthModal';
+import ProtectedRoute from './components/ProtectedRoute';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider, useNotification } from './components/NotificationProvider';
-import { cartApi, getApiErrorMessage, setAuthErrorHandler, addGuestCartItem, getGuestCartCount, getPendingAuthState, setPendingAuthState, clearGuestCart } from './api';
+import { cartApi, getApiErrorMessage, setAuthErrorHandler, addGuestCartItem, getGuestCartCount, getPendingAuthState, setPendingAuthState } from './api';
 
 // ─── View Name ↔ URL Path Mapping ─────────────────────────────────
 const VIEW_TO_PATH: Record<string, string> = {
@@ -70,6 +73,9 @@ function ProductDetailPage({
 function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAuthenticated, isLoading, refreshAuth, logout } = useAuth();
+  const { addNotification } = useNotification();
+
   const [completedOrder, setCompletedOrder] = useState<any>(() => {
     try {
       const stored = sessionStorage.getItem('last_order');
@@ -79,16 +85,15 @@ function AppContent() {
   const [cartCount, setCartCount] = useState<number>(0);
   const [cartTrigger, setCartTrigger] = useState<number>(0);
   const [tabTrigger, setTabTrigger] = useState<number>(0);
-  const { addNotification } = useNotification();
 
   // Derive currentView from the browser URL path
   const currentView = getViewFromPath(location.pathname);
 
-  const syncCartCount = (nextCount?: number) => {
+  const syncCartCount = useCallback((nextCount?: number) => {
     setCartCount(typeof nextCount === 'number' ? nextCount : getGuestCartCount());
-  };
+  }, []);
 
-  const handleNavigate = (view: string, id?: number | string) => {
+  const handleNavigate = useCallback((view: string, id?: number | string) => {
     // Load order data into state before navigating to order-success
     if (view === 'order-success') {
       try {
@@ -100,20 +105,38 @@ function AppContent() {
     setCartTrigger(prev => prev + 1);
     setTabTrigger(prev => prev + 1);
     window.scrollTo(0, 0);
-  };
+  }, [navigate]);
 
-  // Register global 401 auth error handler
+  // ─── Register the auth error handler (thin: only syncs cart) ──
   useEffect(() => {
     syncCartCount(getGuestCartCount());
     setAuthErrorHandler(() => {
+      // The interceptor already clears the token.
+      // AuthContext handles updating isAuthenticated.
+      // Just sync the guest cart count.
       setCartCount(getGuestCartCount());
-      addNotification('error', 'ابتدا وارد شوید.');
-      navigate('/account');
-      window.scrollTo(0, 0);
     });
-  }, []);
+  }, [syncCartCount]);
 
-  const handleAddToCart = async (productId: number, quantity = 1) => {
+  // ─── Handle login success from UserAccountView ─────────────────
+  const handleAuthChange = useCallback(() => {
+    // Refresh auth state after successful login
+    refreshAuth();
+
+    // Check for pending redirect
+    const pending = getPendingAuthState();
+    setCartTrigger(prev => prev + 1);
+    setTabTrigger(prev => prev + 1);
+    syncCartCount(getGuestCartCount());
+
+    if (pending?.view) {
+      const targetView = pending.view;
+      setPendingAuthState(null);
+      handleNavigate(targetView);
+    }
+  }, [refreshAuth, syncCartCount, handleNavigate]);
+
+  const handleAddToCart = useCallback(async (productId: number, quantity = 1) => {
     const token = localStorage.getItem('auth_token');
     if (!token) {
       addGuestCartItem(productId, quantity);
@@ -136,20 +159,7 @@ function AppContent() {
         handleNavigate('account');
       }
     }
-  };
-
-  const handleAuthChange = () => {
-    const pending = getPendingAuthState();
-    setCartTrigger(prev => prev + 1);
-    setTabTrigger(prev => prev + 1);
-    syncCartCount(getGuestCartCount());
-
-    if (pending?.view) {
-      const targetView = pending.view;
-      setPendingAuthState(null);
-      handleNavigate(targetView);
-    }
-  };
+  }, [syncCartCount, addNotification, handleNavigate]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#fafafb]">
@@ -163,8 +173,8 @@ function AppContent() {
       />
 
       <main className="flex-grow mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-
         <Routes>
+          {/* ── Public Routes (no auth required) ───────────────── */}
           <Route
             path="/"
             element={<HomeView onNavigate={handleNavigate} onAddToCart={(id) => handleAddToCart(id)} />}
@@ -202,10 +212,6 @@ function AppContent() {
             }
           />
           <Route
-            path="/admin"
-            element={<AdminView onNavigate={handleNavigate} />}
-          />
-          <Route
             path="/about"
             element={<AboutView onNavigate={handleNavigate} />}
           />
@@ -223,12 +229,23 @@ function AppContent() {
               />
             }
           />
-        </Routes>
 
+          {/* ── Protected Routes (auth required) ──────────────── */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminView onNavigate={handleNavigate} />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
       </main>
 
-      <Footer onNavigate={handleNavigate} />
+      {/* ─── Auth Modal (rendered at root level, above everything) ── */}
+      <AuthModal />
 
+      <Footer onNavigate={handleNavigate} />
     </div>
   );
 }
@@ -236,7 +253,9 @@ function AppContent() {
 export default function App() {
   return (
     <NotificationProvider>
-      <AppContent />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </NotificationProvider>
   );
 }

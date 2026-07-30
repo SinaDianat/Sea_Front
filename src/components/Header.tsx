@@ -12,8 +12,9 @@ import {
   Phone,
   ChevronLeft
 } from 'lucide-react';
-import { authApi, notificationApi, cartApi, handleImageError } from '../api';
-import type { AppNotification, UserProfile } from '../types';
+import { notificationApi, cartApi, handleImageError } from '../api';
+import { useAuth } from '../contexts/AuthContext';
+import type { AppNotification } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface HeaderProps {
@@ -25,46 +26,41 @@ interface HeaderProps {
 }
 
 export default function Header({ currentView, onNavigate, cartCount, setCartCount, cartTrigger }: HeaderProps) {
+  const { profile, isAuthenticated } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const fetchHeaderData = async () => {
-    try {
-      const token = localStorage.getItem('auth_token');
-      if (!token) {
-        setProfile(null);
-        setNotifications([]);
-        setUnreadCount(0);
-        setCartCount(0);
-        return;
-      }
+  const fetchHeaderNotifications = async () => {
+    if (!isAuthenticated || !profile) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
 
-      const [u, notifs, unread] = await Promise.all([
-        authApi.getProfile(),
+    try {
+      const [notifs, unread] = await Promise.all([
         notificationApi.getAll(),
         notificationApi.getUnreadCount(),
       ]);
-      setProfile(u);
       setNotifications(notifs);
       setUnreadCount(unread);
 
       try {
         const cart = await cartApi.getCart();
         setCartCount(cart.items_count);
-      } catch { /* cart may be empty or unauthenticated */ }
+      } catch { /* cart may be empty */ }
     } catch (e) {
-      // User not logged in - that's fine
+      // Silently ignore notification fetch errors
     }
   };
 
   useEffect(() => {
-    fetchHeaderData();
-    const interval = setInterval(fetchHeaderData, 30000);
+    fetchHeaderNotifications();
+    const interval = setInterval(fetchHeaderNotifications, 30000);
     return () => clearInterval(interval);
-  }, [currentView, cartTrigger]);
+  }, [currentView, cartTrigger, isAuthenticated, profile]);
 
   const handleMarkAsRead = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
