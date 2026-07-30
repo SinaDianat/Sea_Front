@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Routes, Route, useNavigate, useLocation, useParams } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import HomeView from './components/HomeView';
@@ -14,9 +15,61 @@ import OrderSuccessView from './components/OrderSuccessView';
 import { NotificationProvider, useNotification } from './components/NotificationProvider';
 import { cartApi, getApiErrorMessage, setAuthErrorHandler, addGuestCartItem, getGuestCartCount, getPendingAuthState, setPendingAuthState, clearGuestCart } from './api';
 
+// ─── View Name ↔ URL Path Mapping ─────────────────────────────────
+const VIEW_TO_PATH: Record<string, string> = {
+  home: '/',
+  shop: '/shop',
+  'product-detail': '/product/',
+  repairs: '/repairs',
+  cart: '/cart',
+  account: '/account',
+  admin: '/admin',
+  about: '/about',
+  contact: '/contact',
+  'order-success': '/order-success',
+};
+
+function viewToPath(view: string, id?: number | string): string {
+  const base = VIEW_TO_PATH[view];
+  if (!base) return '/';
+  if (view === 'product-detail' && id != null) {
+    return `/product/${id}`;
+  }
+  return base;
+}
+
+function getViewFromPath(pathname: string): string {
+  if (pathname.startsWith('/product/')) return 'product-detail';
+  const path = pathname.split('?')[0];
+  const reverse: Record<string, string> = {
+    '/': 'home',
+    '/shop': 'shop',
+    '/repairs': 'repairs',
+    '/cart': 'cart',
+    '/account': 'account',
+    '/admin': 'admin',
+    '/about': 'about',
+    '/contact': 'contact',
+    '/order-success': 'order-success',
+  };
+  return reverse[path] || 'home';
+}
+
+// ─── Product Detail Route Wrapper reads :id from URL ───────────────
+function ProductDetailPage({
+  onNavigate,
+  onAddToCart,
+}: {
+  onNavigate: (view: string, id?: number | string) => void;
+  onAddToCart: (productId: number, quantity: number) => void;
+}) {
+  const { id } = useParams<{ id: string }>();
+  return <ProductDetailView productId={Number(id)} onNavigate={onNavigate} onAddToCart={onAddToCart} />;
+}
+
 function AppContent() {
-  const [currentView, setCurrentView] = useState<string>('home');
-  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [completedOrder, setCompletedOrder] = useState<any>(() => {
     try {
       const stored = sessionStorage.getItem('last_order');
@@ -28,21 +81,22 @@ function AppContent() {
   const [tabTrigger, setTabTrigger] = useState<number>(0);
   const { addNotification } = useNotification();
 
+  // Derive currentView from the browser URL path
+  const currentView = getViewFromPath(location.pathname);
+
   const syncCartCount = (nextCount?: number) => {
     setCartCount(typeof nextCount === 'number' ? nextCount : getGuestCartCount());
   };
 
   const handleNavigate = (view: string, id?: number | string) => {
-    setCurrentView(view);
-    if (view === 'product-detail' && typeof id === 'number') {
-      setSelectedProductId(id);
-    }
-    if (view === 'order-success' && id) {
+    // Load order data into state before navigating to order-success
+    if (view === 'order-success') {
       try {
         const stored = sessionStorage.getItem('last_order');
         if (stored) setCompletedOrder(JSON.parse(stored));
       } catch {}
     }
+    navigate(viewToPath(view, id));
     setCartTrigger(prev => prev + 1);
     setTabTrigger(prev => prev + 1);
     window.scrollTo(0, 0);
@@ -54,7 +108,7 @@ function AppContent() {
     setAuthErrorHandler(() => {
       setCartCount(getGuestCartCount());
       addNotification('error', 'ابتدا وارد شوید.');
-      setCurrentView('account');
+      navigate('/account');
       window.scrollTo(0, 0);
     });
   }, []);
@@ -110,69 +164,66 @@ function AppContent() {
 
       <main className="flex-grow mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
 
-        {currentView === 'home' && (
-          <HomeView
-            onNavigate={handleNavigate}
-            onAddToCart={(id) => handleAddToCart(id)}
+        <Routes>
+          <Route
+            path="/"
+            element={<HomeView onNavigate={handleNavigate} onAddToCart={(id) => handleAddToCart(id)} />}
           />
-        )}
-
-        {currentView === 'shop' && (
-          <ShopView
-            onNavigate={handleNavigate}
-            onAddToCart={(id) => handleAddToCart(id)}
+          <Route
+            path="/shop"
+            element={<ShopView onNavigate={handleNavigate} onAddToCart={(id) => handleAddToCart(id)} />}
           />
-        )}
-
-        {currentView === 'product-detail' && selectedProductId !== null && (
-          <ProductDetailView
-            productId={selectedProductId}
-            onNavigate={handleNavigate}
-            onAddToCart={handleAddToCart}
+          <Route
+            path="/product/:id"
+            element={<ProductDetailPage onNavigate={handleNavigate} onAddToCart={handleAddToCart} />}
           />
-        )}
-
-        {currentView === 'repairs' && (
-          <RepairsView
-            onNavigate={handleNavigate}
+          <Route
+            path="/repairs"
+            element={<RepairsView onNavigate={handleNavigate} />}
           />
-        )}
-
-        {currentView === 'cart' && (
-          <CartCheckoutView
-            onNavigate={handleNavigate}
-            cartTrigger={cartTrigger}
-            onUpdateCartTrigger={() => setCartTrigger(prev => prev + 1)}
+          <Route
+            path="/cart"
+            element={
+              <CartCheckoutView
+                onNavigate={handleNavigate}
+                cartTrigger={cartTrigger}
+                onUpdateCartTrigger={() => setCartTrigger(prev => prev + 1)}
+              />
+            }
           />
-        )}
-
-        {currentView === 'account' && (
-          <UserAccountView
-            onNavigate={handleNavigate}
-            tabTrigger={tabTrigger}
-            onAuthChange={handleAuthChange}
+          <Route
+            path="/account"
+            element={
+              <UserAccountView
+                onNavigate={handleNavigate}
+                tabTrigger={tabTrigger}
+                onAuthChange={handleAuthChange}
+              />
+            }
           />
-        )}
-
-        {currentView === 'admin' && (
-          <AdminView onNavigate={handleNavigate} />
-        )}
-
-        {currentView === 'about' && (
-          <AboutView onNavigate={handleNavigate} />
-        )}
-
-        {currentView === 'contact' && (
-          <ContactView onNavigate={handleNavigate} />
-        )}
-
-        {currentView === 'order-success' && (
-          <OrderSuccessView
-            orderNumber={completedOrder?.order_number}
-            totalAmount={completedOrder?.total_amount}
-            onNavigate={handleNavigate}
+          <Route
+            path="/admin"
+            element={<AdminView onNavigate={handleNavigate} />}
           />
-        )}
+          <Route
+            path="/about"
+            element={<AboutView onNavigate={handleNavigate} />}
+          />
+          <Route
+            path="/contact"
+            element={<ContactView onNavigate={handleNavigate} />}
+          />
+          <Route
+            path="/order-success"
+            element={
+              <OrderSuccessView
+                orderNumber={completedOrder?.order_number}
+                totalAmount={completedOrder?.total_amount}
+                onNavigate={handleNavigate}
+              />
+            }
+          />
+        </Routes>
 
       </main>
 
