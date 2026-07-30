@@ -44,7 +44,7 @@ export default function AboutView({ onNavigate }: AboutViewProps) {
         <div className="mb-8 rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-6 sm:p-8 relative overflow-hidden shadow-xl shadow-slate-900/10">
           <div className="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-orange-500/15 blur-3xl pointer-events-none" />
           <h1 className="relative text-xl sm:text-2xl font-black text-white">{backendPage.title}</h1>
-          <p className="relative text-xs text-slate-400 mt-2">سنیار ارتباطات آرنا (SEA)</p>
+          <p className="relative text-xs text-slate-400 mt-2">سانیار ارتباطات آرنا (SEA)</p>
         </div>
         <div className="rounded-[28px] border border-slate-100 bg-white p-6 sm:p-10 shadow-sm shadow-slate-100/50 leading-relaxed text-slate-700 text-sm font-medium">
           <div dangerouslySetInnerHTML={{ __html: backendPage.content }} />
@@ -65,7 +65,7 @@ export default function AboutView({ onNavigate }: AboutViewProps) {
           <Sparkles className="h-3.5 w-3.5" />
           درباره ما
         </span>
-        <h1 className="relative text-2xl sm:text-4xl font-black text-white mt-1 leading-snug">شرکت سنیار ارتباطات آرنا (SEA)</h1>
+        <h1 className="relative text-2xl sm:text-4xl font-black text-white mt-1 leading-snug">شرکت سانیار ارتباطات آرنا (SEA)</h1>
         <p className="relative text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
           پلتفرم پیشرو و نوآور در ارائه خدمات تعمیرات تخصصی الکترونیکی، فروش هوشمند سخت‌افزار، و پشتیبانی برتر در سراسر کشور.
         </p>
@@ -80,7 +80,7 @@ export default function AboutView({ onNavigate }: AboutViewProps) {
             <span className="absolute -bottom-px right-0 h-0.5 w-10 rounded-full bg-orange-500" />
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-semibold">
-            شرکت سنیار ارتباطات آرنا (با نام اختصاری SEA) با هدف ایجاد تحول در عرصه فروش کالا و خدمات پس از فروش لوازم الکترونیکی و تجهیزات مخابراتی تاسیس گردید. ما با اتکا بر دانش روزآمد متخصصین ارشد و تدارک زنجیره تامین مطمئن، فضایی ایده‌آل را برای دسترسی کاربران به باکیفیت‌ترین کالاهای بازار فراهم ساخته‌ایم.
+            شرکت سانیار ارتباطات آرنا (با نام اختصاری SEA) با هدف ایجاد تحول در عرصه فروش کالا و خدمات پس از فروش لوازم الکترونیکی و تجهیزات مخابراتی تاسیس گردید. ما با اتکا بر دانش روزآمد متخصصین ارشد و تدارک زنجیره تامین مطمئن، فضایی ایده‌آل را برای دسترسی کاربران به باکیفیت‌ترین کالاهای بازار فراهم ساخته‌ایم.
           </p>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-semibold">
             رسالت اصلی SEA، ارائه تجربه‌ای خوشایند، مطمئن و سریع در خرید لوازم هوشمند، به همراه گارانتی اصیل و خدمات تعمیرگاهی بی‌رقیب در محل است. ما معتقدیم که اعتماد مشتری بزرگترین سرمایه ماست و تمام توان خود را برای حفظ و ارتقای آن به کار می‌بندیم.

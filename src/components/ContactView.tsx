@@ -48,7 +48,7 @@ const SOCIAL_LINKS = [
   {
     name: 'واتساپ',
     desc: 'گفتگوی سریع و ارسال تصویر',
-    href: '#',
+    href: 'https://wa.me/message/ANXY3QCZ5RS6F1',
     Icon: WhatsAppIcon,
     color: 'from-emerald-400 to-emerald-600',
     ring: 'ring-emerald-500/15',
@@ -57,7 +57,7 @@ const SOCIAL_LINKS = [
   {
     name: 'اینستاگرام',
     desc: 'جدیدترین محصولات و آفرها',
-    href: '#',
+    href: 'https://instagram.com/sea_arenaa',
     Icon: InstagramIcon,
     color: 'from-fuchsia-500 via-rose-500 to-amber-400',
     ring: 'ring-fuchsia-500/15',
@@ -75,7 +75,7 @@ const SOCIAL_LINKS = [
   {
     name: 'بله',
     desc: 'پیام‌رسان داخلی پشتیبانی',
-    href: '#',
+    href: 'https://web.bale.ai/sea-arena',
     Icon: BaleIcon,
     color: 'from-orange-400 to-orange-600',
     ring: 'ring-orange-500/15',
@@ -128,7 +128,7 @@ export default function ContactView({ onNavigate }: ContactViewProps) {
         <div className="mb-8 rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-6 sm:p-8 relative overflow-hidden shadow-xl shadow-slate-900/10">
           <div className="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-orange-500/15 blur-3xl pointer-events-none" />
           <h1 className="relative text-xl sm:text-2xl font-black text-white">{backendPage.title}</h1>
-          <p className="relative text-xs text-slate-400 mt-2">سنیار ارتباطات آرنا (SEA)</p>
+          <p className="relative text-xs text-slate-400 mt-2">سانیار ارتباطات آرنا (SEA)</p>
         </div>
         <div className="rounded-[28px] border border-slate-100 bg-white p-6 sm:p-10 shadow-sm shadow-slate-100/50 leading-relaxed text-slate-700 text-sm font-medium">
           <div dangerouslySetInnerHTML={{ __html: backendPage.content }} />
@@ -167,25 +167,25 @@ export default function ContactView({ onNavigate }: ContactViewProps) {
                 {
                   icon: MapPin,
                   label: 'نشانی پستی دفتر مرکزی:',
-                  value: 'تهران، خیابان ولیعصر، روبروی پارک ملت، کوچه آریا، پلاک ۱۲، واحد ۴',
+                  value: 'شیراز - میدان ولیعصر - پل پیرنیا - روبروی درمانگاه نادر کاظمی - مجتمع تجاری سلمان - طبقه همکف - واحد 17',
                   small: true,
                 },
                 {
                   icon: Phone,
                   label: 'تلفن پشتیبانی (خط ویژه):',
-                  value: '۰۲۱-۸۸۹۹۰۰۲۲',
+                  value: '09178481738',
                   bold: true,
                 },
                 {
                   icon: Mail,
                   label: 'نشانی ایمیل مکاتبات:',
-                  value: 'support@sea-co.ir',
+                  value: 'info@seapos.ir',
                   bold: true,
                 },
                 {
                   icon: Clock,
                   label: 'ساعات کاری و پاسخگویی:',
-                  value: 'شنبه تا چهارشنبه از ساعت ۹:۰۰ الی ۱۸:۰۰ | پنجشنبه‌ها تا ساعت ۱۳:۰۰',
+                  value: 'شنبه تا پنجشنبه از ساعت 8:۰۰ الی ۱۸:۰۰ | پنجشنبه‌ها تا ساعت 16:۰۰',
                   small: true,
                 },
               ].map((item, idx) => {
