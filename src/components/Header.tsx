@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ShoppingBag,
   Bell,
@@ -31,6 +32,43 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  // ─── Mobile menu: body scroll-lock ─────────────────────────────
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  // ─── Mobile menu: ESC to close ─────────────────────────────────
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [isOpen]);
+
+  // ─── Mobile menu: auto-close when resized up to desktop ────────
+  useEffect(() => {
+    if (!isOpen) return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setIsOpen(false);
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, [isOpen]);
+
+  // ─── Mobile menu: auto-close on route change ───────────────────
+  const routeKey = React.useMemo(() => currentView, [currentView]);
+  useEffect(() => {
+    setIsOpen(false);
+  }, [routeKey]);
 
   const fetchHeaderNotifications = async () => {
     if (!isAuthenticated || !profile) {
@@ -271,83 +309,100 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
         </div>
       </div>
 
-      <AnimatePresence>
-        {isOpen && (
-          <>
-            <div className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm" onClick={() => setIsOpen(false)} />
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 220 }}
-              className="fixed top-0 right-0 z-50 h-full w-[calc(100vw-2rem)] sm:w-80 bg-white p-6 shadow-2xl flex flex-col"
-            >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-5">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 text-white">
-                    <Wrench className="h-4 w-4" />
+{/* ── Mobile menu (portaled to <body> to escape the header's
+             `backdrop-filter` containing block, which would otherwise
+             collapse `position: fixed` heights/insets to the 68px header) ── */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {isOpen && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={() => setIsOpen(false)}
+                  className="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-sm"
+                />
+                <motion.div
+                  initial={{ x: '100%' }}
+                  animate={{ x: 0 }}
+                  exit={{ x: '100%' }}
+                  transition={{ type: 'spring', damping: 28, stiffness: 220 }}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="منوی موبایل"
+                  className="fixed top-0 right-0 z-[80] h-dvh max-h-dvh w-[calc(100vw-2rem)] sm:w-80 bg-white p-6 shadow-2xl flex flex-col md:hidden"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-5 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 text-white">
+                        <Wrench className="h-4 w-4" />
+                      </div>
+                      <span className="text-base font-extrabold text-slate-800">منوی SEA</span>
+                    </div>
+                    <button onClick={() => setIsOpen(false)} aria-label="بستن منو" className="flex items-center justify-center rounded-lg p-1.5 text-slate-400 hover:bg-slate-50 min-w-[44px] min-h-[44px]">
+                      <X className="h-5 w-5" />
+                    </button>
                   </div>
-                  <span className="text-base font-extrabold text-slate-800">منوی SEA</span>
-                </div>
-                <button onClick={() => setIsOpen(false)} className="flex items-center justify-center rounded-lg p-1.5 text-slate-400 hover:bg-slate-50 min-w-[44px] min-h-[44px]">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
 
-              <div className="flex flex-col gap-1.5 py-6 flex-1 overflow-y-auto">
-                {navItems.map((item) => {
-                  const active = item.match(currentView);
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => { onNavigate(item.id); setIsOpen(false); }}
+                  <div className="flex flex-col gap-1.5 py-6 flex-1 overflow-y-auto overscroll-contain min-h-0">
+                    {navItems.map((item) => {
+                      const active = item.match(currentView);
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => { onNavigate(item.id); setIsOpen(false); }}
+                          className={`flex items-center justify-between text-right font-medium text-sm p-3 rounded-xl transition-colors ${
+                            active ? 'bg-orange-50 text-orange-600 font-bold' : 'text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Icon className="h-4 w-4" />
+                            {item.label}
+                          </span>
+                          <ChevronLeft className="h-3.5 w-3.5 opacity-40" />
+                        </button>
+                      );
+                    })}
+                    <button onClick={() => { onNavigate('account'); setIsOpen(false); }}
                       className={`flex items-center justify-between text-right font-medium text-sm p-3 rounded-xl transition-colors ${
-                        active ? 'bg-orange-50 text-orange-600 font-bold' : 'text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
+                        currentView === 'account' ? 'bg-orange-50 text-orange-600 font-bold' : 'text-slate-600 hover:bg-slate-50'
+                      }`}>
                       <span className="flex items-center gap-2.5">
-                        <Icon className="h-4 w-4" />
-                        {item.label}
+                        <User className="h-4 w-4" />
+                        حساب کاربری من
                       </span>
                       <ChevronLeft className="h-3.5 w-3.5 opacity-40" />
                     </button>
-                  );
-                })}
-                <button onClick={() => { onNavigate('account'); setIsOpen(false); }}
-                  className={`flex items-center justify-between text-right font-medium text-sm p-3 rounded-xl transition-colors ${
-                    currentView === 'account' ? 'bg-orange-50 text-orange-600 font-bold' : 'text-slate-600 hover:bg-slate-50'
-                  }`}>
-                  <span className="flex items-center gap-2.5">
-                    <User className="h-4 w-4" />
-                    حساب کاربری من
-                  </span>
-                  <ChevronLeft className="h-3.5 w-3.5 opacity-40" />
-                </button>
-                {profile?.role === 'admin' && (
-                  <button onClick={() => { onNavigate('admin'); setIsOpen(false); }}
-                    className="flex items-center gap-2.5 text-right font-bold text-sm p-3 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors mt-4">
-                    <Settings className="h-4 w-4 text-purple-600" />
-                    پنل مدیریت سیستم
-                  </button>
-                )}
-              </div>
+                    {profile?.role === 'admin' && (
+                      <button onClick={() => { onNavigate('admin'); setIsOpen(false); }}
+                        className="flex items-center gap-2.5 text-right font-bold text-sm p-3 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors mt-4">
+                        <Settings className="h-4 w-4 text-purple-600" />
+                        پنل مدیریت سیستم
+                      </button>
+                    )}
+                  </div>
 
-              {profile && (
-                <div className="border-t border-slate-100 pt-4 flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold shadow-sm">
-                    {profile.first_name?.[0] || profile.mobile?.slice(-2)}
-                  </div>
-                  <div className="overflow-hidden">
-                    <p className="text-xs font-bold text-slate-800">{profile.first_name} {profile.last_name}</p>
-                    <p className="text-[10px] text-slate-400 truncate">{profile.mobile}</p>
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          </>
+                  {profile && (
+                    <div className="border-t border-slate-100 pt-4 flex items-center gap-3 shrink-0">
+                      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold shadow-sm">
+                        {profile.first_name?.[0] || profile.mobile?.slice(-2)}
+                      </div>
+                      <div className="overflow-hidden">
+                        <p className="text-xs font-bold text-slate-800">{profile.first_name} {profile.last_name}</p>
+                        <p className="text-[10px] text-slate-400 truncate">{profile.mobile}</p>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </header>
   );
 }

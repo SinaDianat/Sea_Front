@@ -40,6 +40,13 @@ import type {
   RepairStatus,
 } from '../types';
 import { DELIVERY_METHOD_LABELS } from '../types';
+import {
+  startOtpSession,
+  getOtpSession,
+  clearOtpSession,
+  getOtpRemainingSeconds,
+  isOtpSessionFor,
+} from '../lib/otpSession';
 
 /* ─── Types & constants ───────────────────────────────────────────────────── */
 
@@ -113,6 +120,13 @@ function ticketStatusClass(status: string) {
   return TICKET_STATUS_STYLES[status] ?? TICKET_STATUS_STYLES.default;
 }
 
+/** Convert Persian/Arabic digits to Latin digits for consistent input handling. */
+function normalizePersianDigits(value: string): string {
+  return value
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+
 const inputClass =
   'rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs font-semibold outline-none transition-all focus:border-orange-500 focus:bg-white';
 
@@ -147,6 +161,56 @@ export default function UserAccountView({
   const [authStep, setAuthStep] = useState<'mobile' | 'code'>('mobile');
   const [authLoading, setAuthLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
+  const [otpRemaining, setOtpRemaining] = useState(0);
+
+  // ─── OTP session restore + countdown ───────────────────────────
+  // On mount, if a valid (non-expired) OTP session exists, jump straight
+  // to the code-entry step and resume the countdown from the stored
+  // `expiresAt` timestamp. Only the *request* is persisted (never the code).
+  const restoreOtp = useCallback(() => {
+    const session = getOtpSession();
+    if (!session) {
+      setAuthStep('mobile');
+      setOtpRemaining(0);
+      return;
+    }
+    // Prefill the phone so the user can see which number got the code.
+    setAuthMobile(session.mobile);
+    const remaining = getOtpRemainingSeconds();
+    if (remaining > 0) {
+      setAuthStep('code');
+      setOtpRemaining(remaining);
+      setAuthMessage('کد تایید قبلی هنوز معتبر است. آن را وارد کنید.');
+    } else {
+      // Expired → clear and require a fresh request.
+      clearOtpSession();
+      setAuthStep('mobile');
+      setOtpRemaining(0);
+      setAuthMessage(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    restoreOtp();
+  }, [restoreOtp]);
+
+  // Tick the countdown once per second. When it hits zero, expire the
+  // session and switch back to the mobile step so a new OTP must be requested.
+  useEffect(() => {
+    if (authStep !== 'code') return;
+    const interval = setInterval(() => {
+      const remaining = getOtpRemainingSeconds();
+      if (remaining <= 0) {
+        clearOtpSession();
+        setOtpRemaining(0);
+        setAuthStep('mobile');
+        setAuthMessage('کد تایید منقضی شده است. لطفاً دوباره درخواست دهید.');
+      } else {
+        setOtpRemaining(remaining);
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [authStep]);
 
   // Tickets
   const [isCreatingTicket, setIsCreatingTicket] = useState(false);
@@ -297,10 +361,28 @@ export default function UserAccountView({
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizedMobile = normalizePersianDigits(authMobile).trim();
+
+    // Prevent duplicate OTP requests while one is already loading.
+    if (authLoading) return;
+
+    // Guard: if there is already an active session for this number, don't
+    // request a new OTP — just resume the code-entry step.
+    if (isOtpSessionFor(normalizedMobile)) {
+      setAuthStep('code');
+      setOtpRemaining(getOtpRemainingSeconds());
+      setAuthMessage('کد تایید قبلی هنوز معتبر است. آن را وارد کنید.');
+      return;
+    }
+
+    setAuthStep('mobile');
+    setAuthMobile(normalizedMobile);
     setAuthLoading(true);
     setFormError(null);
     try {
-      await authApi.sendOtp(authMobile);
+      await authApi.sendOtp(normalizedMobile);
+      startOtpSession(normalizedMobile);
+      setOtpRemaining(getOtpRemainingSeconds());
       setAuthStep('code');
       setAuthMessage('کد تایید ارسال شد.');
     } catch (error) {
@@ -312,12 +394,17 @@ export default function UserAccountView({
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizedMobile = normalizePersianDigits(authMobile).trim();
+    const normalizedCode = normalizePersianDigits(authCode).trim();
     setAuthLoading(true);
     setFormError(null);
     try {
-      await authApi.verifyOtp(authMobile, authCode);
+      await authApi.verifyOtp(normalizedMobile, normalizedCode);
       setAuthCode('');
       setAuthMessage(null);
+      // OTP used successfully — the temporary session is no longer needed.
+      clearOtpSession();
+      setOtpRemaining(0);
       await loadAllUserData();
       onAuthChange();
     } catch (error) {
@@ -328,8 +415,16 @@ export default function UserAccountView({
   };
 
   const handleLogout = async () => {
+    clearOtpSession();
     await authLogout();
     onNavigate('home');
+  };
+
+  const handleChangePhone = () => {
+    clearOtpSession();
+    setOtpRemaining(0);
+    setAuthStep('mobile');
+    setAuthMessage(null);
   };
 
   /* ── Loading ──────────────────────────────────────────────────────────── */
@@ -393,6 +488,15 @@ export default function UserAccountView({
               dir="ltr"
               className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-lg font-black tracking-[0.5em] outline-none focus:border-orange-500"
             />
+            <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+              <span>کد تایید به {authMobile} ارسال شده است</span>
+              {otpRemaining > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-600">
+                  <Clock className="h-3.5 w-3.5" />
+                  {otpRemaining} ثانیه
+                </span>
+              )}
+            </div>
             <button
               disabled={authLoading}
               className="rounded-xl bg-orange-600 py-3 text-xs font-bold text-white transition-colors hover:bg-orange-500 disabled:bg-slate-300"
@@ -401,7 +505,7 @@ export default function UserAccountView({
             </button>
             <button
               type="button"
-              onClick={() => setAuthStep('mobile')}
+              onClick={handleChangePhone}
               className="text-xs font-bold text-slate-500"
             >
               تغییر شماره موبایل
