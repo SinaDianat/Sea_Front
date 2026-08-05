@@ -30,12 +30,12 @@ export default function Footer({ onNavigate }: FooterProps) {
             {trustFeatures.map((feature, idx) => {
               const Icon = feature.icon;
               return (
-                <div key={idx} className="flex flex-col items-center sm:items-start gap-3 group">
+                <div key={idx} className="flex flex-col items-center sm:items-start gap-3 group w-full">
                   <div className="rounded-2xl bg-gradient-to-br from-orange-500/15 to-amber-500/5 p-3 text-orange-400 ring-1 ring-orange-500/10 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
                     <Icon className="h-5.5 w-5.5" />
                   </div>
                   <h4 className="text-sm font-bold text-white">{feature.title}</h4>
-                  <p className="text-xs text-slate-400 leading-relaxed max-w-[220px]">
+                  <p className="text-xs text-slate-400 leading-relaxed max-w-full sm:max-w-[220px]">
                     {feature.desc}
                   </p>
                 </div>
@@ -54,7 +54,7 @@ export default function Footer({ onNavigate }: FooterProps) {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-white shadow-md shadow-orange-500/20">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <span className="text-lg font-extrabold text-white tracking-tight">سانیار ارتباطات آرنا (SEA)</span>
+              <span className="min-w-0 text-lg font-extrabold text-white tracking-tight">سانیار ارتباطات آرنا (SEA)</span>
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
               سنیار ارتباطات آرنا (SEA) پلتفرم تخصصی ارائه خدمات فروش لوازم الکترونیکی و ارتباطی است که با بهره‌گیری از کارشناسان مجرب، بهترین تجربه خرید را برای شما فراهم می‌آورد.
@@ -91,7 +91,7 @@ export default function Footer({ onNavigate }: FooterProps) {
                 <div className="rounded-lg bg-slate-800/60 p-1.5 shrink-0">
                   <MapPin className="h-4 w-4 text-orange-400" />
                 </div>
-                <span className="leading-relaxed pt-1">
+                <span className="leading-relaxed pt-1 min-w-0 flex-1">
                   شیراز, میدان ولیعصر, پل پیرنیا, روبروی درمانگاه نادر کاظمی, پاساژ سلمان, طبقه همکف واحد ۱۷
                 </span>
               </div>
@@ -99,13 +99,14 @@ export default function Footer({ onNavigate }: FooterProps) {
                 <div className="rounded-lg bg-slate-800/60 p-1.5 shrink-0">
                   <Phone className="h-4 w-4 text-orange-400" />
                 </div>
-                <span dir="ltr" className="text-right">۰۹۱۷۸۴۸۱۷۳۸ (خط ویژه شبانه‌روزی)</span>
+                <span dir="ltr" className="text-right shrink-0">۰۹۱۷۸۴۸۱۷۳۸</span>
+                <span className="min-w-0">(خط ویژه شبانه‌روزی)</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <div className="rounded-lg bg-slate-800/60 p-1.5 shrink-0">
                   <Mail className="h-4 w-4 text-orange-400" />
                 </div>
-                <span dir="ltr" className="text-right">info@seapos.ir</span>
+                <span dir="ltr" className="text-right min-w-0 break-all">info@seapos.ir</span>
               </div>
             </div>
           </div>
@@ -134,12 +135,12 @@ export default function Footer({ onNavigate }: FooterProps) {
 
         {/* Bottom bar */}
         <div className="mt-14 border-t border-slate-800/60 pt-6 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© {new Date().getFullYear()} سانیار ارتباطات آرنا (SEA). تمامی حقوق مادی و معنوی محفوظ است.</p>
-          <div className="flex items-center gap-1.5 text-slate-500">
+          <p className="min-w-0 max-w-full">© {new Date().getFullYear()} سانیار ارتباطات آرنا (SEA). تمامی حقوق مادی و معنوی محفوظ است.</p>
+          <div className="flex items-center gap-1.5 text-slate-500 min-w-0">
             <span>طراحی شده توسط مهندس سینا دیانت</span>
-            <Heart className="h-3 w-3 text-orange-500 fill-orange-500" />
+            <Heart className="h-3 w-3 text-orange-500 fill-orange-500 shrink-0" />
           </div>
-          <p dir="ltr">sina200_dianat@yahoo.com</p>
+          <p dir="ltr" className="break-all">sina200_dianat@yahoo.com</p>
         </div>
       </div>
     </footer>

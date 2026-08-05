@@ -85,13 +85,13 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-100/80 bg-white/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
 
         <div className="flex items-center gap-2 md:hidden">
           <button
             id="mobile-menu-btn"
             onClick={() => setIsOpen(!isOpen)}
-            className="rounded-xl p-2 text-slate-500 hover:bg-slate-100/80 transition-colors"
+            className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100/80 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
           >
             {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
@@ -105,11 +105,11 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
             <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-orange-600 text-white shadow-md shadow-orange-500/25 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
               <Wrench className="h-5 w-5" />
             </div>
-            <div className="flex flex-col leading-none">
-              <span className="text-lg font-extrabold tracking-tight bg-gradient-to-l from-slate-900 to-slate-600 bg-clip-text text-transparent">
+            <div className="flex min-w-0 flex-col leading-none">
+              <span className="truncate text-lg font-extrabold tracking-tight bg-gradient-to-l from-slate-900 to-slate-600 bg-clip-text text-transparent">
                 SEA
               </span>
-              <span className="mt-1 hidden rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 sm:inline-block w-fit">
+              <span className="mt-1 hidden truncate rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 sm:inline-block w-fit">
                 سانیار ارتباطات آرنا
               </span>
             </div>
@@ -161,7 +161,7 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
             <button
               id="btn-notifications"
               onClick={() => setShowNotifDropdown(!showNotifDropdown)}
-              className="relative rounded-xl p-2.5 text-slate-500 transition-colors duration-200 hover:bg-slate-100/80 hover:text-slate-800"
+              className="relative rounded-xl p-2.5 text-slate-500 transition-colors duration-200 hover:bg-slate-100/80 hover:text-slate-800 min-w-[44px] min-h-[44px] flex items-center justify-center"
             >
               <Bell className="h-5.5 w-5.5" />
               {unreadCount > 0 && (
@@ -175,12 +175,12 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
               {showNotifDropdown && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setShowNotifDropdown(false)} />
-                  <motion.div
+              <motion.div
                     initial={{ opacity: 0, y: 8, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.97 }}
                     transition={{ duration: 0.18 }}
-                    className="absolute left-0 mt-2.5 w-80 rounded-2xl border border-slate-100 bg-white/95 backdrop-blur-xl p-2 shadow-2xl shadow-slate-900/10 z-20"
+                    className="absolute left-0 sm:left-auto right-0 mt-2.5 w-[calc(100vw-2rem)] max-w-[calc(100vw-1rem)] sm:max-w-none sm:w-80 rounded-2xl border border-slate-100 bg-white/95 backdrop-blur-xl p-2 shadow-2xl shadow-slate-900/10 z-20"
                   >
                     <div className="flex items-center justify-between border-b border-slate-50 px-3 py-2.5 text-xs">
                       <span className="font-bold text-slate-800">اعلان‌های اخیر {unreadCount > 0 && (
@@ -238,7 +238,7 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
           <button
             id="btn-cart"
             onClick={() => onNavigate('cart')}
-            className="relative flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-orange-50 to-amber-50 px-3 py-2.5 text-orange-600 transition-all duration-200 hover:shadow-sm hover:shadow-orange-500/10 border border-orange-100/50"
+            className="relative flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-orange-50 to-amber-50 px-3 py-2.5 text-orange-600 transition-all duration-200 hover:shadow-sm hover:shadow-orange-500/10 border border-orange-100/50 min-h-[44px]"
           >
             <ShoppingBag className="h-5 w-5" />
             <span className="hidden text-xs font-bold sm:inline">سبد خرید</span>
@@ -252,7 +252,7 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
           <button
             id="btn-account"
             onClick={() => onNavigate('account')}
-            className="flex items-center gap-2 rounded-xl border border-slate-200/70 px-2 sm:px-3 py-2 transition-all duration-200 hover:border-orange-200 hover:bg-orange-50/30 cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-slate-200/70 px-2 sm:px-3 py-2 transition-all duration-200 hover:border-orange-200 hover:bg-orange-50/30 cursor-pointer min-h-[44px]"
           >
             <div className="h-6.5 w-6.5 overflow-hidden rounded-full bg-slate-100 ring-2 ring-white shadow-sm shrink-0">
               {profile ? (
@@ -280,7 +280,7 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 220 }}
-              className="fixed top-0 right-0 z-50 h-full w-80 bg-white p-6 shadow-2xl flex flex-col"
+              className="fixed top-0 right-0 z-50 h-full w-[calc(100vw-2rem)] sm:w-80 bg-white p-6 shadow-2xl flex flex-col"
             >
               <div className="flex items-center justify-between border-b border-slate-100 pb-5">
                 <div className="flex items-center gap-2">
@@ -289,7 +289,7 @@ export default function Header({ currentView, onNavigate, cartCount, setCartCoun
                   </div>
                   <span className="text-base font-extrabold text-slate-800">منوی SEA</span>
                 </div>
-                <button onClick={() => setIsOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-50">
+                <button onClick={() => setIsOpen(false)} className="flex items-center justify-center rounded-lg p-1.5 text-slate-400 hover:bg-slate-50 min-w-[44px] min-h-[44px]">
                   <X className="h-5 w-5" />
                 </button>
               </div>

@@ -296,7 +296,8 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
         <button
           type="button"
           onClick={() => removeAttachment(index)}
-          className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 hover:scale-110 transition-all shadow-sm"
+          className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 hover:scale-110 transition-all shadow-sm"
+          aria-label="حذف فایل"
         >
           <X className="h-3 w-3" />
         </button>
@@ -315,17 +316,17 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" onClick={() => setShowDetailsModal(false)}>
         <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl" onClick={e => e.stopPropagation()}>
-          <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4 sticky top-0 bg-white/95 backdrop-blur-sm z-10">
-            <div>
+          <div className="flex items-start justify-between border-b border-slate-100 px-4 py-4 sm:px-6 sticky top-0 bg-white/95 backdrop-blur-sm z-10">
+            <div className="min-w-0">
               <h3 className="text-sm font-black text-slate-900">جزئیات درخواست تعمیر #{selectedRepair.id}</h3>
-              <p className="mt-1 text-[11px] text-slate-500">{selectedRepair.device_model}</p>
+              <p className="mt-1 text-[11px] text-slate-500 truncate">{selectedRepair.device_model}</p>
             </div>
-            <button onClick={() => setShowDetailsModal(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors">
+            <button onClick={() => setShowDetailsModal(false)} className="flex items-center justify-center rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors min-w-[44px] min-h-[44px]" aria-label="بستن">
               <X className="h-4.5 w-4.5" />
             </button>
           </div>
 
-          <div className="px-6 py-6 space-y-5">
+          <div className="px-4 py-6 sm:px-6 space-y-5">
             {detailLoading && (
               <div className="flex items-center justify-center py-4">
                 <div className="h-5 w-5 rounded-full border-2 border-orange-500 border-t-transparent animate-spin" />
@@ -463,8 +464,8 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
     <div className="pb-16">
 
       {showSuccess && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" onClick={() => setShowSuccess(false)}>
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl p-8 text-center" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm overflow-y-auto" onClick={() => setShowSuccess(false)}>
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl p-6 sm:p-8 text-center" onClick={e => e.stopPropagation()}>
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-500/25">
               <CheckCircle2 className="h-8 w-8 text-white" />
             </div>
@@ -498,7 +499,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
         </div>
       )}
 
-      <div className="mb-8 rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-8 sm:p-12 text-right relative overflow-hidden shadow-xl shadow-slate-900/10">
+      <div className="mb-8 rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-6 sm:p-12 text-right relative overflow-hidden shadow-xl shadow-slate-900/10">
         <div className="absolute -top-20 -left-20 w-72 h-72 rounded-full bg-orange-500/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-10 w-52 h-52 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
         <div className="relative z-10">
@@ -802,7 +803,7 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                             setDetailLoading(false);
                           }
                         }}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-700 hover:border-orange-300 hover:text-orange-700 hover:bg-orange-50/30 flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                        className="rounded-xl border border-slate-200 bg-white px-3 min-h-[44px] text-[10px] font-bold text-slate-700 hover:border-orange-300 hover:text-orange-700 hover:bg-orange-50/30 flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                       >
                         <Eye className="h-3.5 w-3.5" /> جزئیات
                       </button>
@@ -834,14 +835,16 @@ export default function RepairsView({ onNavigate }: RepairsViewProps) {
                     <button
                       onClick={() => setRepairListPage(p => Math.max(1, p - 1))}
                       disabled={repairListPage <= 1}
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      className="flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors min-w-[44px] min-h-[44px]"
+                      aria-label="صفحه قبل"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => setRepairListPage(p => Math.min(repairsPagination.last_page, p + 1))}
                       disabled={repairListPage >= repairsPagination.last_page}
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      className="flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors min-w-[44px] min-h-[44px]"
+                      aria-label="صفحه بعد"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>

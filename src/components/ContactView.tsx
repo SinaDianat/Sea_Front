@@ -140,7 +140,7 @@ export default function ContactView({ onNavigate }: ContactViewProps) {
   return (
     <div className="pb-16 text-right font-sans flex flex-col gap-10">
       {/* Header Banner */}
-      <div className="rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-8 sm:p-12 relative overflow-hidden shadow-xl shadow-slate-900/10 flex flex-col gap-3">
+      <div className="rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-6 sm:p-12 relative overflow-hidden shadow-xl shadow-slate-900/10 flex flex-col gap-3">
         <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-orange-500/15 blur-3xl pointer-events-none" />
         <div className="absolute top-0 right-10 w-56 h-56 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
         <span className="relative inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-300 border border-orange-500/20 w-max">

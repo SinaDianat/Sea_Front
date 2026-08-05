@@ -44,9 +44,10 @@ export default function AdminSettings({ settings, onRefresh, onError }: AdminSet
           </div>
         ))}
         <button type="submit" disabled={saving}
-          className="rounded-xl bg-purple-600 py-3 text-xs font-bold text-white hover:bg-purple-700 cursor-pointer disabled:opacity-50 shadow-md">
+          className="rounded-xl bg-purple-600 min-h-[44px] py-3 text-xs font-bold text-white hover:bg-purple-700 cursor-pointer disabled:opacity-50 shadow-md">
           {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات'}
         </button>
+
       </form>
     </div>
   );

@@ -435,7 +435,7 @@ export default function UserAccountView({
           </div>
         </div>
 
-        <div className="relative flex min-w-[180px] flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 backdrop-blur-md sm:items-end">
+        <div className="relative flex w-full sm:w-auto sm:min-w-[180px] flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 backdrop-blur-md sm:items-end">
           <span className="flex items-center gap-1 text-[10px] font-extrabold text-slate-400">
             <CreditCard className="h-3.5 w-3.5" />
             وضعیت حساب
@@ -598,7 +598,7 @@ function NavItem({
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2.5 rounded-xl px-4 py-3 text-right text-xs font-bold transition-colors ${
+      className={`flex items-center gap-2.5 rounded-xl px-4 min-h-[44px] text-right text-xs font-bold transition-colors ${
         active
           ? 'bg-orange-50 text-orange-600'
           : 'text-slate-600 hover:bg-slate-50'
@@ -712,13 +712,13 @@ function ProfileTab({
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 px-5 min-h-[44px] text-xs font-bold text-slate-500 hover:bg-slate-50"
             >
               انصراف
             </button>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-orange-600"
+              className="cursor-pointer rounded-xl bg-slate-900 px-5 min-h-[44px] text-xs font-bold text-white transition-colors hover:bg-orange-600"
             >
               ذخیره
             </button>
@@ -797,11 +797,11 @@ function OrdersTab({ orders }: { orders: Order[] }) {
 
               <div className="flex flex-col gap-3">
                 {order.items.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-600">
+                  <div key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0 flex-1 font-medium text-slate-600 break-words">
                       {item.product_name} (×{item.quantity})
                     </span>
-                    <span className="font-bold text-slate-800">
+                    <span className="font-bold text-slate-800 shrink-0">
                       {parseInt(item.total_price, 10).toLocaleString('fa-IR')} ریال
                     </span>
                   </div>
@@ -909,7 +909,7 @@ function RepairsTab({
 
                 <button
                   onClick={() => onOpenDetail(req)}
-                  className="flex cursor-pointer items-center gap-1.5 self-start rounded-xl border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-600 transition-colors hover:border-orange-300 hover:text-orange-700"
+                  className="flex cursor-pointer items-center gap-1.5 self-start rounded-xl border border-slate-200 px-3 min-h-[44px] text-[10px] font-bold text-slate-600 transition-colors hover:border-orange-300 hover:text-orange-700"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   مشاهده جزئیات
@@ -1026,13 +1026,13 @@ function TicketsTab({
             <button
               type="button"
               onClick={() => setIsCreating(false)}
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 px-5 min-h-[44px] text-xs font-bold text-slate-500 hover:bg-slate-50"
             >
               انصراف
             </button>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-orange-600"
+              className="cursor-pointer rounded-xl bg-slate-900 px-5 min-h-[44px] text-xs font-bold text-white transition-colors hover:bg-orange-600"
             >
               ثبت تیکت
             </button>
@@ -1297,22 +1297,23 @@ function RepairModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-start justify-between border-b border-slate-100 bg-white px-6 py-4">
-          <div>
+        <div className="sticky top-0 z-10 flex items-start justify-between border-b border-slate-100 bg-white px-4 py-4 sm:px-6">
+          <div className="min-w-0">
             <h3 className="text-sm font-black text-slate-900">
               جزئیات درخواست تعمیر #{repair.id}
             </h3>
-            <p className="mt-1 text-[11px] text-slate-500">{repair.device_model}</p>
+            <p className="mt-1 truncate text-[11px] text-slate-500">{repair.device_model}</p>
           </div>
           <button
             onClick={onClose}
-            className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="flex items-center justify-center rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 min-w-[44px] min-h-[44px]"
+            aria-label="بستن"
           >
             <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
-        <div className="space-y-5 px-6 py-6">
+        <div className="space-y-5 px-4 py-6 sm:px-6">
           {loading && (
             <div className="flex items-center justify-center py-4">
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />

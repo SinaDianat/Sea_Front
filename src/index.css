@@ -4,6 +4,11 @@
 @theme {
   --font-sans: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --breakpoint-xs: 480px;
+}
+
+html {
+  overflow-x: hidden;
 }
 
 body {
@@ -12,6 +17,43 @@ body {
   text-align: right;
   background-color: #fcfcfd;
   color: #111827;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+/* Prevent layout shift from scrollbars on desktop */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Improve touch target accuracy on small screens */
+@media (max-width: 640px) {
+  button, a, select, input[type="checkbox"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+img, video, canvas {
+  max-width: 100%;
+  height: auto;
+}
+svg {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+h1, h2, h3 {
+  text-wrap: balance;
+}
+.touch-target-min {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 /* Custom scrollbar for premium look */

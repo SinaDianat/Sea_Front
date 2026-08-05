@@ -160,11 +160,11 @@ export default function AdminTickets({ tickets, onRefresh, onError }: AdminTicke
           <span className="text-[10px] text-slate-500 font-bold">صفحه {safePage} از {totalPages}</span>
           <div className="flex items-center gap-2">
             <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage <= 1}
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">
+              className="rounded-lg border border-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">
               <ChevronRight className="h-4 w-4" />
             </button>
             <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">
+              className="rounded-lg border border-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer">
               <ChevronLeft className="h-4 w-4" />
             </button>
           </div>
@@ -268,7 +268,7 @@ export default function AdminTickets({ tickets, onRefresh, onError }: AdminTicke
                 className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-purple-500 font-semibold"
                 onKeyDown={(e) => { if (e.key === 'Enter') handleReply(selectedTicket.id); }} />
               <button onClick={() => handleReply(selectedTicket.id)} disabled={sending || !replyText.trim()}
-                className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-700 disabled:opacity-50 cursor-pointer">
+                className="rounded-xl bg-purple-600 px-4 min-h-[44px] text-xs font-bold text-white hover:bg-purple-700 disabled:opacity-50 cursor-pointer">
                 <Send className="h-4 w-4" />
               </button>
             </div>

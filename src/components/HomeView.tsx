@@ -129,7 +129,7 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
       {/* Slider Hero Section - Modern Rounded Showcase */}
       {banners.length > 0 && (
         <section className="relative w-full px-1 sm:px-0">
-          <div className="relative h-[260px] sm:h-[400px] md:h-[520px] w-full overflow-hidden rounded-[28px] shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5">
+          <div className="relative h-[200px] xs:h-[260px] sm:h-[400px] md:h-[520px] w-full overflow-hidden rounded-[28px] shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentSlide}
@@ -167,13 +167,15 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
               <>
                 <button
                   onClick={(e) => { e.stopPropagation(); handlePrevSlide(); }}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md p-2.5 text-white hover:bg-white/20 shadow-lg z-10 transition-all duration-300"
+                  className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md p-2.5 text-white hover:bg-white/20 shadow-lg z-10 transition-all duration-300 flex items-center justify-center min-w-[44px] min-h-[44px]"
+                  aria-label="اسلاید قبلی"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); handleNextSlide(); }}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md p-2.5 text-white hover:bg-white/20 shadow-lg z-10 transition-all duration-300"
+                  className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md p-2.5 text-white hover:bg-white/20 shadow-lg z-10 transition-all duration-300 flex items-center justify-center min-w-[44px] min-h-[44px]"
+                  aria-label="اسلاید بعدی"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -183,17 +185,20 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
                     <button
                       key={idx}
                       onClick={(e) => { e.stopPropagation(); setCurrentSlide(idx); }}
-                      className="relative h-1 w-8 rounded-full bg-white/25 overflow-hidden"
+                      className="relative flex h-6 min-w-[24px] w-8 items-center justify-center rounded-full overflow-hidden"
+                      aria-label={`اسلاید ${idx + 1}`}
                     >
-                      {currentSlide === idx && (
-                        <motion.div
-                          key={currentSlide}
-                          initial={{ width: '0%' }}
-                          animate={{ width: '100%' }}
-                          transition={{ duration: 7, ease: 'linear' }}
-                          className="absolute inset-y-0 right-0 bg-orange-500 rounded-full"
-                        />
-                      )}
+                      <span className="relative h-1 w-8 rounded-full bg-white/25 overflow-hidden">
+                        {currentSlide === idx && (
+                          <motion.div
+                            key={currentSlide}
+                            initial={{ width: '0%' }}
+                            animate={{ width: '100%' }}
+                            transition={{ duration: 7, ease: 'linear' }}
+                            className="absolute inset-y-0 right-0 bg-orange-500 rounded-full"
+                          />
+                        )}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -220,7 +225,7 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4">
           {categories.map((cat, idx) => (
             <motion.div
               key={cat.id}
@@ -341,7 +346,8 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
                       if (product.stock > 0) onAddToCart(product.id);
                     }}
                     disabled={product.stock === 0}
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 shadow-sm cursor-pointer transition-all duration-200 ${product.stock === 0
+                    aria-label={`افزودن ${product.name} به سبد خرید`}
+                    className={`flex h-11 w-11 items-center justify-center rounded-xl shrink-0 shadow-sm cursor-pointer transition-all duration-200 ${product.stock === 0
                         ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                         : 'bg-slate-900 text-white hover:bg-orange-600 hover:scale-110 hover:shadow-orange-500/30'
                       }`}
@@ -408,9 +414,9 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
                 >
                   <button
                     onClick={() => setActiveFaq(isOpen ? null : String(faq.id))}
-                    className="flex w-full items-center justify-between p-5 text-right font-bold text-sm text-slate-800 hover:bg-slate-50/70 transition-colors"
+                    className="flex w-full items-center justify-between gap-3 p-4 text-right font-bold text-sm text-slate-800 hover:bg-slate-50/70 transition-colors sm:p-5"
                   >
-                    <span className={isOpen ? 'text-orange-600' : ''}>{faq.question}</span>
+                    <span className={`min-w-0 break-words ${isOpen ? 'text-orange-600' : ''}`}>{faq.question}</span>
                     <span className={`shrink-0 flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 ${
                       isOpen ? 'bg-orange-500 text-white rotate-180' : 'bg-slate-50 text-slate-400'
                     }`}>

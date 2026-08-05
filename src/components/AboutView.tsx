@@ -58,7 +58,7 @@ export default function AboutView({ onNavigate }: AboutViewProps) {
     <div className="pb-16 text-right font-sans flex flex-col gap-14">
 
       {/* Header Banner */}
-      <div className="rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-8 sm:p-12 relative overflow-hidden shadow-xl shadow-slate-900/10 flex flex-col gap-3">
+      <div className="rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-6 sm:p-12 relative overflow-hidden shadow-xl shadow-slate-900/10 flex flex-col gap-3">
         <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-orange-500/15 blur-3xl pointer-events-none" />
         <div className="absolute top-0 right-10 w-56 h-56 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
         <span className="relative inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-300 border border-orange-500/20 w-max">
@@ -140,11 +140,11 @@ export default function AboutView({ onNavigate }: AboutViewProps) {
           <h3 className="text-sm sm:text-base font-black text-slate-900">به دنبال خدمات تعمیراتی یا کالای خاصی هستید؟</h3>
           <p className="text-xs text-slate-400 mt-1 font-medium">سفارش خود را به راحتی آنلاین ثبت کنید یا با پشتیبانی ما تماس بگیرید.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => onNavigate('shop')} className="rounded-xl bg-gradient-to-l from-orange-600 to-amber-600 px-5 py-3 text-xs font-bold text-white hover:shadow-lg hover:shadow-orange-500/25 transition-all cursor-pointer">
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+          <button onClick={() => onNavigate('shop')} className="w-full sm:w-auto rounded-xl bg-gradient-to-l from-orange-600 to-amber-600 px-5 py-3 text-xs font-bold text-white hover:shadow-lg hover:shadow-orange-500/25 transition-all cursor-pointer">
             فروشگاه کالا
           </button>
-          <button onClick={() => onNavigate('repairs')} className="rounded-xl border border-slate-200 px-5 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer">
+          <button onClick={() => onNavigate('repairs')} className="w-full sm:w-auto rounded-xl border border-slate-200 px-5 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer">
             ثبت درخواست تعمیر
           </button>
         </div>

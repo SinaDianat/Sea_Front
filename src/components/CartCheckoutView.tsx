@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, Trash2, Plus, Minus, MapPin, AlertCircle, Tag, CreditCard, Banknote } from 'lucide-react';
+import { ShoppingBag, Trash2, Plus, Minus, MapPin, AlertCircle, Tag, CreditCard, Banknote, Check } from 'lucide-react';
 import { cartApi, orderApi, discountApi, authApi, resolveImageUrl, handleImageError, getGuestCartItems, updateGuestCartItem, removeGuestCartItem, clearGuestCart, setPendingAuthState, getApiErrorMessage } from '../api';
 import type { Cart } from '../types';
 
@@ -300,6 +300,31 @@ export default function CartCheckoutView({ onNavigate, cartTrigger, onUpdateCart
           <span className="text-slate-700">←</span>
           <span className={`px-3 py-1.5 rounded-full font-bold transition-colors ${step === 'success' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white/5 text-slate-400 border border-white/10'}`}>۳. تایید نهایی</span>
         </div>
+
+        {/* Compact stepper for mobile (< sm) */}
+        <div className="relative grid w-full grid-cols-3 gap-1.5 sm:hidden">
+          {(['cart', 'shipping', 'success'] as const).map((s, idx) => {
+            const labels = ['سبد خرید', 'ارسال و پرداخت', 'تایید نهایی'];
+            const isActive = step === s;
+            const isDone = (step === 'shipping' && s === 'cart') || step === 'success';
+            return (
+              <div key={s} className="flex flex-col items-center gap-1.5 min-w-0">
+                <div className={`flex items-center justify-center rounded-full transition-all ${
+                  isActive
+                    ? 'h-7 w-7 bg-gradient-to-l from-orange-600 to-amber-600 text-white shadow-md shadow-orange-500/25'
+                    : isDone
+                    ? 'h-6 w-6 bg-emerald-500/90 text-white'
+                    : 'h-6 w-6 bg-white/10 text-slate-400 border border-white/15'
+                }`}>
+                  {isDone ? <Check className="h-3.5 w-3.5" /> : <span className="text-[10px] font-black">{idx + 1}</span>}
+                </div>
+                <span className={`text-[9px] font-bold leading-none truncate ${isActive ? 'text-orange-400' : isDone ? 'text-emerald-400' : 'text-slate-500'}`}>
+                  {labels[idx]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {validationError && (
@@ -322,26 +347,26 @@ export default function CartCheckoutView({ onNavigate, cartTrigger, onUpdateCart
               {cart.items.map((item) => (
                 <div key={item.id} className="border-b border-slate-50 pb-6 last:border-0 flex flex-col gap-4">
 
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4 w-full sm:w-auto">
                       <div className="h-16 w-16 overflow-hidden rounded-xl border border-slate-100 bg-gradient-to-b from-slate-50 to-slate-100/50 shrink-0">
                         <img src={resolveImageUrl(item.product?.primary_image)} alt={item.product_name} className="h-full w-full object-cover" referrerPolicy="no-referrer" onError={handleImageError} />
                       </div>
-                      <div className="flex-1">
-                        <h3 className="text-xs font-bold text-slate-800">{item.product_name}</h3>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-xs font-bold text-slate-800 break-words leading-relaxed">{item.product_name}</h3>
                         <span className="text-[10px] text-slate-500 font-semibold">
                           {parseInt(item.product_price).toLocaleString('fa-IR')} ریال × {item.quantity}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end flex-wrap">
                       <div className="flex items-center border border-slate-200 rounded-xl px-2 py-1 bg-slate-50 shrink-0">
-                        <button onClick={() => handleUpdateQuantity(item.product_id, item.quantity + 1)} className="p-1 text-slate-600 hover:text-orange-600 transition-colors">
+                        <button onClick={() => handleUpdateQuantity(item.product_id, item.quantity + 1)} className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 text-slate-600 hover:text-orange-600 transition-colors">
                           <Plus className="h-3.5 w-3.5" />
                         </button>
                         <span className="px-2.5 text-xs font-bold text-slate-800">{item.quantity.toLocaleString('fa-IR')}</span>
-                        <button onClick={() => handleUpdateQuantity(item.product_id, item.quantity - 1)} className="p-1 text-slate-600 hover:text-orange-600 transition-colors">
+                        <button onClick={() => handleUpdateQuantity(item.product_id, item.quantity - 1)} className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1 text-slate-600 hover:text-orange-600 transition-colors">
                           <Minus className="h-3.5 w-3.5" />
                         </button>
                       </div>
@@ -350,7 +375,7 @@ export default function CartCheckoutView({ onNavigate, cartTrigger, onUpdateCart
                         {parseInt(item.total_price).toLocaleString('fa-IR')} ریال
                       </span>
 
-                      <button onClick={() => handleRemoveItem(item.product_id)} className="rounded-xl p-2 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0 cursor-pointer">
+                      <button onClick={() => handleRemoveItem(item.product_id)} className="rounded-xl p-2.5 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center">
                         <Trash2 className="h-4.5 w-4.5" />
                       </button>
                     </div>
@@ -375,7 +400,7 @@ export default function CartCheckoutView({ onNavigate, cartTrigger, onUpdateCart
                   placeholder="مثال: WELCOME"
                   value={discountCode}
                   onChange={(e) => setDiscountCode(e.target.value)}
-                  className="flex-1 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-xs outline-none focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 transition-all text-center font-bold tracking-widest"
+                  className="flex-1 min-w-0 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-xs outline-none focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-500/10 transition-all text-center font-bold"
                 />
                 <button onClick={handleValidateDiscount} className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition-colors cursor-pointer">
                   اعمال

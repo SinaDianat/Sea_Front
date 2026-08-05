@@ -266,7 +266,7 @@ export default function AdminView({ onNavigate }: AdminViewProps) {
         {showMobileMenu && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setShowMobileMenu(false)} />
-            <div className="relative w-72 max-w-full bg-white h-full p-6 shadow-2xl overflow-y-auto">
+            <div className="relative w-[calc(100vw-2rem)] sm:w-72 max-w-full bg-white h-full p-6 shadow-2xl overflow-y-auto">
               <AdminSidebar activeTab={activeTab} onTabChange={setActiveTab} onClose={() => setShowMobileMenu(false)} isMobile />
             </div>
           </div>

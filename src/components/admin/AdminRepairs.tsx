@@ -247,10 +247,10 @@ export default function AdminRepairs({ repairs, onRefresh, onError }: AdminRepai
             onChange={e => { setSearchQuery(e.target.value); setPage(1); }}
             className="w-full rounded-xl border border-slate-200/80 bg-slate-50 pr-9 pl-3 py-2.5 text-xs outline-none focus:border-purple-500 focus:bg-white transition-all" />
         </div>
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <Filter className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
-            className="rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-8 py-2.5 text-xs font-bold outline-none focus:border-purple-500 appearance-none cursor-pointer">
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-8 py-2.5 text-xs font-bold outline-none focus:border-purple-500 appearance-none cursor-pointer">
             <option value="all">همه وضعیت‌ها</option>
             <option value="submitted">ثبت شده</option>
             <option value="under_review">در حال بررسی</option>
@@ -340,7 +340,7 @@ export default function AdminRepairs({ repairs, onRefresh, onError }: AdminRepai
                   <div className="flex flex-wrap items-center gap-2">
                     {statusBadge(r.status, r.status_label)}
                     <button onClick={() => openDetail(r)}
-                      className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold text-slate-700 hover:border-purple-300 hover:text-purple-700 flex items-center gap-1.5 cursor-pointer">
+                      className="rounded-xl border border-slate-200 bg-white px-3 min-h-[44px] text-[10px] font-bold text-slate-700 hover:border-purple-300 hover:text-purple-700 flex items-center gap-1.5 cursor-pointer">
                       <Eye className="h-3.5 w-3.5" /> جزئیات
                     </button>
                   </div>
@@ -445,7 +445,7 @@ export default function AdminRepairs({ repairs, onRefresh, onError }: AdminRepai
                     className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold outline-none focus:border-orange-500 leading-relaxed" />
                 </div>
                 <button onClick={handleSaveEdits} disabled={saving}
-                  className="rounded-xl bg-slate-900 px-5 py-2.5 text-[10px] font-bold text-white hover:bg-purple-600 flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors">
+                  className="rounded-xl bg-slate-900 px-5 min-h-[44px] text-[10px] font-bold text-white hover:bg-purple-600 flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors">
                   {saving ? <div className="h-3.5 w-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                   ذخیره تغییرات
                 </button>

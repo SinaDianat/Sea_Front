@@ -47,9 +47,10 @@ export default function AdminSMS({ onError }: AdminSMSProps) {
             className="rounded-xl border border-slate-200 p-2.5 text-xs outline-none font-medium" />
         </div>
         <button type="submit" disabled={sending || !message.trim()}
-          className="rounded-xl bg-purple-600 py-3 text-xs font-bold text-white hover:bg-purple-700 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
+          className="rounded-xl bg-purple-600 min-h-[44px] py-3 text-xs font-bold text-white hover:bg-purple-700 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
           <Send className="h-4 w-4" /> {sending ? 'در حال ارسال...' : 'ارسال پیامک'}
         </button>
+
       </form>
     </div>
   );

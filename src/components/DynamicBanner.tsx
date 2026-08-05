@@ -53,7 +53,7 @@ export default function DynamicBanner({
   // If a dynamic image-based banner exists, render it
   if (banner) {
     return (
-      <section className="relative overflow-hidden rounded-3xl h-[320px] sm:h-[400px] w-full border border-slate-800 shadow-xl group">
+      <section className="relative overflow-hidden rounded-3xl min-h-[280px] sm:h-[400px] w-full border border-slate-800 shadow-xl group">
         <img
           src={resolveImageUrl(banner.image)}
           alt={banner.title}
@@ -65,12 +65,12 @@ export default function DynamicBanner({
           <span className="rounded-full bg-orange-600/90 px-3.5 py-1 text-[10px] sm:text-xs font-bold text-white shadow-sm">
             ویژه
           </span>
-          <h2 className="text-xl sm:text-3xl font-black text-white leading-tight max-w-lg mt-1">
+          <h2 className="text-lg sm:text-3xl font-black text-white leading-tight max-w-lg mt-1">
             {banner.title}
           </h2>
           <button
             onClick={() => onNavigate(banner.link || targetView)}
-            className="mt-4 rounded-xl bg-orange-600 px-6 py-3.5 text-xs font-bold text-white hover:bg-orange-500 hover:shadow-lg hover:shadow-orange-500/20 transition-all cursor-pointer"
+            className="mt-4 flex min-h-[44px] items-center rounded-xl bg-orange-600 px-5 sm:px-6 py-3 sm:py-3.5 text-xs font-bold text-white hover:bg-orange-500 hover:shadow-lg hover:shadow-orange-500/20 transition-all cursor-pointer"
           >
             {fallbackButtonText}
           </button>
@@ -96,17 +96,17 @@ export default function DynamicBanner({
             {fallbackDescription}
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full mt-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-              <Clock className="h-4.5 w-4.5 text-amber-400" />
+          <div className="grid grid-cols-1 xs:grid-cols-3 gap-4 w-full mt-2">
+            <div className="flex items-start gap-2 text-xs font-semibold text-slate-200 leading-relaxed">
+              <Clock className="h-4.5 w-4.5 text-amber-400 shrink-0 mt-0.5" />
               <span>عیب یابی در کمتر از ۱ ساعت</span>
             </div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-              <ShieldCheck className="h-4.5 w-4.5 text-amber-400" />
+            <div className="flex items-start gap-2 text-xs font-semibold text-slate-200 leading-relaxed">
+              <ShieldCheck className="h-4.5 w-4.5 text-amber-400 shrink-0 mt-0.5" />
               <span>تضمین بازگشت وجه در صورت بروز مشکل از تیم فنی ما</span>
             </div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-              <CheckCircle2 className="h-4.5 w-4.5 text-amber-400" />
+            <div className="flex items-start gap-2 text-xs font-semibold text-slate-200 leading-relaxed">
+              <CheckCircle2 className="h-4.5 w-4.5 text-amber-400 shrink-0 mt-0.5" />
               <span>۳ روز محلت تست دستگاه پس از تعمیرات </span>
             </div>
           </div>

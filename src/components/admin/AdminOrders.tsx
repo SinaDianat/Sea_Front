@@ -322,7 +322,7 @@ export default function AdminOrders({ orders, onRefresh, onError, onNavigate }: 
           ))}
         </div>
       ) : statsCards.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+<div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
           {statsCards.map((card, idx) => (
             <div key={idx} className="rounded-xl border border-slate-100 bg-white p-4 flex items-center gap-3 shadow-sm hover:shadow-md transition-shadow">
               <div className={`h-9 w-9 rounded-lg ${card.color} flex items-center justify-center shrink-0`}>
@@ -348,7 +348,7 @@ export default function AdminOrders({ orders, onRefresh, onError, onNavigate }: 
           </div>
           <button
             onClick={() => { setShowFilters(!showFilters); setServerPage(1); }}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-500 hover:bg-slate-50 cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 min-h-[44px] text-[10px] font-bold text-slate-500 hover:bg-slate-50 cursor-pointer"
           >
             <Filter className="h-3 w-3" />
             فیلترها
@@ -436,7 +436,7 @@ export default function AdminOrders({ orders, onRefresh, onError, onNavigate }: 
         {/* ─── Loading State ────────────────────────────────────── */}
         {serverLoading ? (
           <div className="flex items-center justify-center py-16">
-            <div className="h-10 w-10 rounded-full border-3 border-purple-500 border-t-transparent animate-spin" />
+            <div className="h-10 w-10 rounded-full border-[3px] border-purple-500 border-t-transparent animate-spin" />
           </div>
         ) : serverOrders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-12 text-center">
@@ -447,7 +447,7 @@ export default function AdminOrders({ orders, onRefresh, onError, onNavigate }: 
           <>
             {/* ─── Orders Table ─────────────────────────────────── */}
             <div className="overflow-x-auto mt-1">
-              <table className="w-full text-xs text-right border-collapse">
+              <table className="w-full min-w-[900px] text-xs text-right border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 text-slate-400 font-bold">
                     <th className="pb-3 text-right">شماره سفارش</th>
@@ -615,14 +615,14 @@ export default function AdminOrders({ orders, onRefresh, onError, onNavigate }: 
                   <button
                     onClick={() => setServerPage(p => Math.max(1, p - 1))}
                     disabled={serverPage <= 1}
-                    className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    className="rounded-lg border border-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => setServerPage(p => Math.min(totalServerPages, p + 1))}
                     disabled={serverPage >= totalServerPages}
-                    className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    className="rounded-lg border border-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>

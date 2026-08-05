@@ -6,6 +6,13 @@ interface AdminDashboardProps {
   data: AdminDashboardStats;
 }
 
+const COLOR_CLASSES: Record<string, { bg: string; text: string }> = {
+  purple: { bg: 'bg-purple-50', text: 'text-purple-600' },
+  amber: { bg: 'bg-amber-50', text: 'text-amber-600' },
+  blue: { bg: 'bg-blue-50', text: 'text-blue-600' },
+  emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600' },
+};
+
 export default function AdminDashboard({ data }: AdminDashboardProps) {
   const stats = data.stats;
 
@@ -50,7 +57,7 @@ export default function AdminDashboard({ data }: AdminDashboardProps) {
                 <span className="text-[9px] text-emerald-600 font-extrabold">{card.change} رشد</span>
               )}
             </div>
-            <div className={`h-10 w-10 rounded-xl bg-${card.color}-50 text-${card.color}-600 flex items-center justify-center shrink-0`}>
+            <div className={`h-10 w-10 rounded-xl ${COLOR_CLASSES[card.color]?.bg || 'bg-slate-50'} ${COLOR_CLASSES[card.color]?.text || 'text-slate-600'} flex items-center justify-center shrink-0`}>
               {card.icon}
             </div>
           </div>
@@ -61,8 +68,10 @@ export default function AdminDashboard({ data }: AdminDashboardProps) {
       {data.recent_orders && data.recent_orders.length > 0 && (
         <div className="rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 shadow-sm">
           <h3 className="text-xs font-bold text-slate-800 border-b border-slate-100 pb-3 mb-4">سفارشات اخیر</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-right border-collapse">
+
+          {/* Desktop table */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full min-w-[520px] text-xs text-right border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 text-slate-400 font-bold">
                   <th className="pb-3 text-right">شماره</th>
@@ -92,6 +101,30 @@ export default function AdminDashboard({ data }: AdminDashboardProps) {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile cards */}
+          <div className="lg:hidden flex flex-col gap-3">
+            {data.recent_orders.slice(0, 5).map((order: any) => (
+              <div key={order.id} className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black text-xs text-slate-900">{order.order_number}</span>
+                  <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] ${
+                    order.status === 'completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                  }`}>
+                    {order.status_label}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold text-slate-500">
+                    {order.shipping?.first_name} {order.shipping?.last_name}
+                  </span>
+                  <span className="text-xs font-extrabold text-orange-600">
+                    {parseFloat(order.total_amount || '0').toLocaleString('fa-IR')}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

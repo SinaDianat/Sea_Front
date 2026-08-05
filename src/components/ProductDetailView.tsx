@@ -107,7 +107,7 @@ export default function ProductDetailView({
       <div className="flex flex-col gap-10 rounded-3xl border border-slate-100 bg-white p-6 shadow-sm sm:p-8 lg:flex-row">
         {/* Image */}
         <div className="flex flex-1 flex-col gap-4">
-          <div className="relative flex h-80 w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 p-6 sm:h-96">
+          <div className="relative flex h-72 w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 p-6 sm:h-96">
             {!imageLoaded && (
               <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-slate-50">
                 <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-orange-500 border-t-transparent" />
@@ -205,22 +205,22 @@ export default function ProductDetailView({
             </div>
 
             {/* Quantity + CTA */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               {!isOutOfStock && (
-                <div className="flex shrink-0 items-center rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1">
+                <div className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 sm:w-auto sm:shrink-0">
                   <button
                     onClick={incrementQty}
-                    className="rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-white hover:text-orange-600"
+                    className="flex min-w-[44px] min-h-[44px] items-center justify-center rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-white hover:text-orange-600"
                     aria-label="افزایش تعداد"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
-                  <span className="min-w-[2rem] px-2 text-center text-xs font-bold text-slate-800">
+                  <span className="min-w-[2.5rem] px-2 text-center text-xs font-bold text-slate-800">
                     {quantity.toLocaleString('fa-IR')}
                   </span>
                   <button
                     onClick={decrementQty}
-                    className="rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-white hover:text-orange-600"
+                    className="flex min-w-[44px] min-h-[44px] items-center justify-center rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-white hover:text-orange-600"
                     aria-label="کاهش تعداد"
                   >
                     <Minus className="h-4 w-4" />
@@ -231,7 +231,7 @@ export default function ProductDetailView({
               <button
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-xs font-bold text-white shadow-lg transition-all sm:flex-none ${
+                className={`flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-xs font-bold text-white shadow-lg transition-all sm:w-auto sm:flex-none ${
                   isOutOfStock
                     ? 'cursor-not-allowed bg-slate-300 shadow-none'
                     : isAdded

@@ -95,7 +95,7 @@ export default function ShopView({ onNavigate, onAddToCart }: ShopViewProps) {
     <div className="pb-16">
 
       {/* Hero header */}
-      <div className="mb-8 rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-8 sm:p-12 text-right relative overflow-hidden shadow-xl shadow-slate-900/10">
+      <div className="mb-8 rounded-[28px] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white p-6 sm:p-12 text-right relative overflow-hidden shadow-xl shadow-slate-900/10">
         <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-orange-500/20 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-0 w-56 h-56 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
         <span className="relative inline-block mb-3 text-[10px] font-bold text-orange-300 bg-orange-500/15 border border-orange-400/30 backdrop-blur-sm rounded-full px-3 py-1 tracking-wide">
@@ -177,7 +177,7 @@ export default function ShopView({ onNavigate, onAddToCart }: ShopViewProps) {
               <span className="text-xs text-slate-400 shrink-0 font-medium">مرتب‌سازی:</span>
               <button
                 onClick={() => setSortBy('default')}
-                className={`text-[11px] font-bold px-3.5 py-1.5 rounded-full shrink-0 transition-all ${
+                className={`flex items-center text-[11px] font-bold px-3.5 min-h-[44px] rounded-full shrink-0 transition-all ${
                   sortBy === 'default' ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -185,7 +185,7 @@ export default function ShopView({ onNavigate, onAddToCart }: ShopViewProps) {
               </button>
               <button
                 onClick={() => setSortBy('cheapest')}
-                className={`text-[11px] font-bold px-3.5 py-1.5 rounded-full shrink-0 transition-all ${
+                className={`flex items-center text-[11px] font-bold px-3.5 min-h-[44px] rounded-full shrink-0 transition-all ${
                   sortBy === 'cheapest' ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -193,7 +193,7 @@ export default function ShopView({ onNavigate, onAddToCart }: ShopViewProps) {
               </button>
               <button
                 onClick={() => setSortBy('expensive')}
-                className={`text-[11px] font-bold px-3.5 py-1.5 rounded-full shrink-0 transition-all ${
+                className={`flex items-center text-[11px] font-bold px-3.5 min-h-[44px] rounded-full shrink-0 transition-all ${
                   sortBy === 'expensive' ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -208,7 +208,7 @@ export default function ShopView({ onNavigate, onAddToCart }: ShopViewProps) {
 
               <button
                 onClick={() => setShowMobileFilters(true)}
-                className="lg:hidden flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 shrink-0"
+                className="lg:hidden flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 min-h-[44px] text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 shrink-0"
               >
                 <SlidersHorizontal className="h-4 w-4" />
                 فیلترها
@@ -305,7 +305,8 @@ export default function ShopView({ onNavigate, onAddToCart }: ShopViewProps) {
                           e.stopPropagation();
                           if (product.stock > 0) onAddToCart(product.id);
                         }}
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200 shrink-0 shadow-sm cursor-pointer ${
+                        aria-label={`افزودن ${product.name} به سبد خرید`}
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-200 shrink-0 shadow-sm cursor-pointer ${
                           product.stock === 0
                             ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                             : 'bg-slate-900 text-white hover:bg-orange-600 hover:scale-110 hover:shadow-orange-500/30'
@@ -326,13 +327,13 @@ export default function ShopView({ onNavigate, onAddToCart }: ShopViewProps) {
       {showMobileFilters && (
         <div className="fixed inset-0 z-50 flex justify-end lg:hidden">
           <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setShowMobileFilters(false)} />
-          <div className="relative w-80 max-w-full bg-white p-6 shadow-2xl flex flex-col h-full animate-slide-in-left">
+          <div className="relative w-[calc(100vw-2rem)] sm:w-80 bg-white p-6 shadow-2xl flex flex-col h-full animate-slide-in-left">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <span className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-orange-500" />
                 فیلترها
               </span>
-              <button onClick={() => setShowMobileFilters(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-50">
+              <button onClick={() => setShowMobileFilters(false)} className="flex items-center justify-center rounded-lg p-2 text-slate-400 hover:bg-slate-50 min-w-[44px] min-h-[44px]" aria-label="بستن فیلترها">
                 <X className="h-5 w-5" />
               </button>
             </div>

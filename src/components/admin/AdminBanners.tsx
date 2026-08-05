@@ -78,9 +78,9 @@ export default function AdminBanners({ banners, onRefresh, onError }: AdminBanne
 
   return (
     <div className="rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 shadow-sm flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xs font-bold text-slate-800">مدیریت بنرها</h3>
-        <button onClick={openCreate} className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors">
+        <button onClick={openCreate} className="px-3.5 min-h-[44px] py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors">
           <Plus className="h-4 w-4" /> بنر جدید
         </button>
       </div>
@@ -163,11 +163,11 @@ export default function AdminBanners({ banners, onRefresh, onError }: AdminBanne
               className="rounded text-purple-600 focus:ring-purple-500" />
             <label className="text-xs font-bold text-slate-700">فعال باشد</label>
           </div>
-          <div className="flex gap-3 mt-4 border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap gap-3 mt-4 border-t border-slate-100 pt-4">
             <button type="button" onClick={() => setModalOpen(false)}
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50 cursor-pointer">انصراف</button>
+              className="rounded-xl border border-slate-200 px-5 min-h-[44px] text-xs font-bold text-slate-500 hover:bg-slate-50 cursor-pointer">انصراف</button>
             <button type="submit" disabled={submitting}
-              className="rounded-xl bg-purple-600 hover:bg-purple-700 px-5 py-2.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50">
+              className="rounded-xl bg-purple-600 hover:bg-purple-700 px-5 min-h-[44px] text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-50">
               {submitting ? 'در حال ذخیره...' : 'ذخیره'}
             </button>
           </div>
