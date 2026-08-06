@@ -123,48 +123,70 @@ export function setPendingAuthState(state: PendingAuthState | null): void {
   setStorageItem(PENDING_AUTH_KEY, JSON.stringify(state));
 }
 
+/**
+ * Normalize a single leading slash on a path (strip duplicate slashes).
+ * e.g. "//storage//x" -> "/storage/x"
+ */
+function normalizePath(path: string): string {
+  return `/${path.replace(/^\/+/, '').replace(/\/{2,}/g, '/')}`;
+}
+
+/**
+ * Resolve any image value returned by the backend into a browser-ready URL.
+ *
+ * The backend consistently returns RELATIVE `/storage/...` paths (single source
+ * of truth). This resolver builds the full URL from the environment variable
+ * `VITE_API_URL` — never a hardcoded host — so it works identically on
+ * localhost, staging, and production.
+ *
+ * Handles:
+ *  - null / undefined / empty -> fallback SVG
+ *  - data:...                -> as-is
+ *  - full http(s) URLs       -> origin forced to VITE_API_URL (path preserved)
+ *  - "/storage/..."          -> prepend VITE_API_URL
+ *  - "storage/..."           -> prepend VITE_API_URL
+ *  - raw relative "x/y.jpg"  -> prepend VITE_API_URL + /storage
+ *  - duplicate slashes       -> normalized
+ */
 export function resolveImageUrl(raw: string | null | undefined): string {
   const FALLBACK = 'data:image/svg+xml;charset=UTF-8,%3Csvg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"%3E%3Crect width="320" height="220" fill="%23f3f4f6"/%3E%3Ctext x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%2394a3b8" font-family="Tahoma, sans-serif" font-size="20"%3Eتصویر در دسترس نیست%3C/text%3E%3C/svg%3E';
-  
+
   if (!raw) return FALLBACK;
   if (typeof raw !== 'string') return FALLBACK;
-  
+
   const value = raw.trim();
   if (!value) return FALLBACK;
-  
-  // Full URL (http, https, data:) - check if it needs host replacement
-  if (/^https?:\/\//i.test(value)) {
-    // Backend Storage::url() may generate URLs with wrong host/port
-    // e.g., http://localhost/storage/... instead of http://localhost:8000/storage/...
-    // Fix by replacing the host with the configured API base URL
-    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-    if (apiBase) {
-      try {
-        const apiUrl = new URL(apiBase);
-        const imgUrl = new URL(value);
-        // If the hostname matches but port differs, replace the origin
-        if (imgUrl.hostname === apiUrl.hostname && imgUrl.port !== apiUrl.port) {
-          return value.replace(imgUrl.origin, apiUrl.origin);
-        }
-        // If the hostname is different but it's localhost, also fix
-        if (imgUrl.hostname === 'localhost' && apiUrl.hostname === 'localhost' && imgUrl.port !== apiUrl.port) {
-          return value.replace(imgUrl.origin, apiUrl.origin);
-        }
-      } catch {
-        // If URL parsing fails, return as-is
-      }
-    }
-    return value;
-  }
+
+  // Data URIs are self-contained — return as-is.
   if (value.startsWith('data:')) return value;
-  
-  // Relative path - prepend API base URL + /storage for Laravel public disk files
-  const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-  if (!base) return FALLBACK;
-  
-  const normalizedPath = value.startsWith('/') ? value : `/${value}`;
-  const storagePath = normalizedPath.startsWith('/storage') ? normalizedPath : `/storage${normalizedPath}`;
-  return `${base}${storagePath}`;
+
+  const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+  if (!apiBase) return FALLBACK;
+
+  // Full absolute URL — force the origin to the canonical API/image host so
+  // stale/wrong hosts returned by the backend can never break images.
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const imgUrl = new URL(value);
+      const apiUrl = new URL(apiBase);
+      // Preserve the path on the backend URL; only replace the origin.
+      const path = imgUrl.pathname.startsWith('/storage')
+        ? imgUrl.pathname
+        : normalizePath(imgUrl.pathname);
+      return `${apiUrl.origin}${path}`;
+    } catch {
+      // Unparseable absolute URL — fall through to as-is.
+      return value;
+    }
+  }
+
+  // Relative path (with or without leading slash, with or without /storage).
+  const normalized = normalizePath(value);
+  const storagePath = normalized.startsWith('/storage')
+    ? normalized
+    : `/storage${normalized}`;
+
+  return `${apiBase}${storagePath}`;
 }
 
 /**
