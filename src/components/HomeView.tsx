@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ChevronRight,
   ChevronLeft,
@@ -32,13 +32,14 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [activeFaq, setActiveFaq] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const productsScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const loadData = async () => {
       try {
         const [b, p, f] = await Promise.all([
           cmsApi.getBanners(),
-          productApi.getAll({ per_page: 6 }),
+          productApi.getAll({ per_page: 12 }),
           cmsApi.getFAQs(),
         ]);
         setBanners(b);
@@ -68,6 +69,17 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
 
   const handlePrevSlide = () => {
     setCurrentSlide(prev => (prev - 1 + banners.length) % banners.length);
+  };
+
+  // اسکرول اسلایدر محصولات (سازگار با RTL و LTR)
+  const scrollProducts = (direction: 'next' | 'prev') => {
+    const el = productsScrollRef.current;
+    if (!el) return;
+    const isRtl = getComputedStyle(el).direction === 'rtl';
+    const step = el.clientWidth * 0.85;
+    // "بعدی" در RTL یعنی حرکت به سمت چپ
+    const sign = (direction === 'next' ? 1 : -1) * (isRtl ? -1 : 1);
+    el.scrollBy({ left: sign * step, behavior: 'smooth' });
   };
 
   if (loading) {
@@ -218,7 +230,7 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
         </section>
       )}
 
-      {/* Products Grid (جایگزین بخش دسته‌بندی) */}
+      {/* Products Slider - دو ردیفه */}
       <section className="flex flex-col gap-6 sm:gap-7">
         <div className="flex items-end justify-between gap-3">
           <div className="flex flex-col gap-1.5 min-w-0">
@@ -226,16 +238,36 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
             <h2 className="text-lg sm:text-2xl font-extrabold text-slate-950">محصولات فروشگاه</h2>
             <p className="text-xs text-slate-500">دستگاه و قطعات و برند های ممتاز جهانی</p>
           </div>
-          <button
-            onClick={() => onNavigate('shop')}
-            className="hidden sm:flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors group shrink-0"
-          >
-            مشاهده کل ویترین
-            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
-          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => onNavigate('shop')}
+              className="hidden sm:flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors group ml-2"
+            >
+              مشاهده کل ویترین
+              <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
+            </button>
+            <button
+              onClick={() => scrollProducts('prev')}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-orange-300 hover:text-orange-600 transition-colors"
+              aria-label="محصولات قبلی"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+            <button
+              onClick={() => scrollProducts('next')}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-orange-300 hover:text-orange-600 transition-colors"
+              aria-label="محصولات بعدی"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div
+          ref={productsScrollRef}
+          className="grid grid-rows-2 grid-flow-col auto-cols-[62%] xs:auto-cols-[46%] sm:auto-cols-[31%] lg:auto-cols-[23.5%] gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {products.map((product, idx) => {
             const price = parseInt(product.final_price);
             const originalPrice = product.discount_price ? parseInt(product.price) : null;
@@ -245,13 +277,12 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
               <motion.div
                 key={product.id}
                 initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.45, delay: (idx % 3) * 0.08 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: Math.min(idx, 8) * 0.04 }}
                 onClick={() => onNavigate('product-detail', product.id)}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white p-3 sm:p-4 hover:shadow-2xl hover:shadow-slate-200/60 hover:-translate-y-1 hover:border-slate-200 transition-all duration-300 cursor-pointer"
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white p-3 snap-start hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-200 transition-shadow duration-300 cursor-pointer"
               >
-                <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 flex items-center gap-1.5">
+                <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
                   {discountPercent > 0 && (
                     <span className="rounded-lg bg-gradient-to-br from-red-500 to-red-600 px-2 py-1 text-[10px] font-bold text-white shadow-sm shadow-red-500/30">
                       {discountPercent}٪-
@@ -264,34 +295,36 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
                   )}
                 </div>
 
-                <div className="h-40 sm:h-48 w-full overflow-hidden rounded-xl bg-gradient-to-b from-slate-50 to-slate-100/50 mb-3 sm:mb-4 relative">
+                {/* تصویر کامل و fit (بدون برش) */}
+                <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white border border-slate-50 mb-3 flex items-center justify-center p-2">
                   <img
                     src={resolveImageUrl(product.primary_image)}
                     alt={product.name}
-                    className="h-full w-full object-contain object-center group-hover:scale-105 transition-transform duration-500"
+                    className="max-h-full max-w-full h-full w-full object-contain object-center"
                     referrerPolicy="no-referrer"
+                    loading="lazy"
                     onError={handleImageError}
                   />
                 </div>
 
-                <span className="text-[10px] font-bold text-orange-500/80">{product.category?.name || ''}</span>
-                <h3 className="mt-1 text-sm font-bold text-slate-900 line-clamp-2 h-10 group-hover:text-orange-600 transition-colors leading-relaxed">
+                <span className="text-[10px] font-bold text-orange-500/80 truncate">{product.category?.name || ''}</span>
+                <h3 className="mt-1 text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 h-9 sm:h-10 group-hover:text-orange-600 transition-colors leading-relaxed">
                   {product.name}
                 </h3>
 
-                <div className="mt-3 sm:mt-4 pt-3 border-t border-slate-50 flex items-center justify-between gap-2">
+                <div className="mt-2 sm:mt-3 pt-3 border-t border-slate-50 flex items-center justify-between gap-2">
                   <div className="flex flex-col min-w-0">
                     {originalPrice ? (
                       <>
-                        <span className="text-[11px] text-slate-400 line-through truncate">
+                        <span className="text-[10px] sm:text-[11px] text-slate-400 line-through truncate">
                           {originalPrice.toLocaleString('fa-IR')} ریال
                         </span>
-                        <span className="text-sm font-extrabold text-orange-600 truncate">
+                        <span className="text-xs sm:text-sm font-extrabold text-orange-600 truncate">
                           {price.toLocaleString('fa-IR')} ریال
                         </span>
                       </>
                     ) : (
-                      <span className="text-sm font-extrabold text-slate-800 truncate">
+                      <span className="text-xs sm:text-sm font-extrabold text-slate-800 truncate">
                         {price.toLocaleString('fa-IR')} ریال
                       </span>
                     )}
@@ -304,7 +337,7 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
                     }}
                     disabled={product.stock === 0}
                     aria-label={`افزودن ${product.name} به سبد خرید`}
-                    className={`flex h-11 w-11 items-center justify-center rounded-xl shrink-0 shadow-sm cursor-pointer transition-all duration-200 ${
+                    className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl shrink-0 shadow-sm cursor-pointer transition-all duration-200 ${
                       product.stock === 0
                         ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                         : 'bg-slate-900 text-white hover:bg-orange-600 hover:scale-110 hover:shadow-orange-500/30'
