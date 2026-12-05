@@ -135,7 +135,7 @@ export default function HomeView({ onNavigate, onAddToCart }: HomeViewProps) {
             SEA
           </span>
           <span className="hidden xs:block truncate text-sm font-extrabold text-slate-900">
-            فروشگاه و تعمیرات SEA
+            ثبت و انتقالی نمایندگان
           </span>
         </button>
 
